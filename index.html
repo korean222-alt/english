@@ -440,7 +440,19 @@ const SOUNDS = {
   i_e:['아이','','끝의 e는 소리 내지 않고 i를 아이로 바꿔요.'],
   o_e:['오우','','끝의 e는 소리 내지 않고 o를 오우로 바꿔요.'],
   u_e:['유/우','','끝의 e는 소리 내지 않고 u를 길게 읽게 해요.'],
-  e_e:['긴 이','','끝의 e는 소리 내지 않고 앞 e를 길게 읽어요.']
+  e_e:['긴 이','','끝의 e는 소리 내지 않고 앞 e를 길게 읽어요.'],
+  // 6단계: 모음 두 개가 한 소리 (모음 팀)
+  ai:['에이','','두 모음이 한 소리예요. a를 이름처럼 "에이"로 읽고 i는 따로 읽지 않아요.'],
+  ay:['에이','','ai와 같은 소리예요. 단어 끝에서는 주로 ay로 써요.'],
+  ea:['긴 이','','ee와 같은 소리예요. e를 길게 "이"로 읽고 a는 따로 읽지 않아요.'],
+  oa:['오우','','o를 이름처럼 "오우"로 읽고 a는 따로 읽지 않아요.'],
+  ow:['오우','','여기서는 snow처럼 "오우"로 읽어요. (cow처럼 "아우"로 읽는 단어도 있어요)'],
+  // 7단계: r이 붙은 모음
+  ar:['아r','','입을 크게 "아" 하다가 혀끝을 뒤로 말아 r로 끝내요.'],
+  or:['오r','','입을 둥글게 "오" 하다가 혀를 뒤로 말아요.'],
+  er:['어r','','입에 힘을 빼고 "어" 하면서 혀를 뒤로 말아요. 모음과 r이 한 덩어리예요.'],
+  ir:['어r','','er과 같은 소리예요. i를 "이"로 읽지 않아요.'],
+  ur:['어r','','er, ir과 같은 소리예요. 철자만 다르고 소리는 같아요.']
 };
 
 // 글자 소리를 정확한 고립 음원으로 만들 수 없어서, 예시 단어 전체를 들려줘요.
@@ -449,11 +461,14 @@ const EXAMPLE = {
   k:'kid',l:'leg',m:'map',n:'net',o:'hot',p:'pig',q:'queen',r:'red',s:'sun',t:'top',
   u:'cup',v:'van',w:'web',x:'box',y:'yes',z:'zip',
   sh:'ship',ch:'chip',th:'this',th0:'thin',ck:'duck',ng:'ring',ee:'see',oo:'book',
-  a_e:'cake',i_e:'bike',o_e:'home',u_e:'cube',e_e:'these'
+  a_e:'cake',i_e:'bike',o_e:'home',u_e:'cube',e_e:'these',
+  ai:'rain',ay:'day',ea:'sea',oa:'boat',ow:'snow',ar:'car',or:'corn',er:'her',ir:'bird',ur:'turn'
 };
 
-const TITLES = ['','글자와 소리 만나기','짧은 모음과 세 글자','두 글자, 하나의 소리','길게 읽는 모음','단어에서 문장으로'];
-const SUBS = ['','알파벳 26자 · 이름 대신 소리','짧은 a · e · i · o · u','sh · ch · th · ck','긴 모음 · 마법의 e','필수 단어 · 짧은 문장'];
+const MAXLV = 7;
+const LEVELS = [1,2,3,4,5,6,7];
+const TITLES = ['','글자와 소리 만나기','짧은 모음과 세 글자','두 글자, 하나의 소리','길게 읽는 모음','단어에서 문장으로','모음 두 개, 하나의 소리','r이 붙은 모음'];
+const SUBS = ['','알파벳 26자 · 이름 대신 소리','짧은 a · e · i · o · u','sh · ch · th · ck','긴 모음 · 마법의 e','필수 단어 · 짧은 문장','ai · ay · ee · ea · oa · ow','ar · or · er · ir · ur'];
 
 // [영어 단어, 한국어 뜻, 그림, 한글 발음 보조 힌트, 중점 소리]
 const RAW = {
@@ -495,6 +510,21 @@ const RAW = {
     ['my','나의','🙋','마이','i_e'],['like','좋아하다','💚','라이크','i_e'],['see','보다','👀','씨','ee'],['go','가다','🚶','고우','o_e'],
     ['eat','먹다','🍽️','이트','ee'],['read','읽다','📖','리드','ee'],['book','책','📚','북','b'],['good','좋은','👍','구드','g'],
     ['big','큰','🐘','비그','i'],['small','작은','🐭','스몰','s'],['milk','우유','🥛','밀크','m'],['water','물','💧','워터','w']
+  ],
+  6:[
+    ['rain','비','🌧️','레인','ai'],['mail','우편','📬','메일','ai'],['train','기차','🚆','트레인','ai'],['wait','기다리다','⏳','웨이트','ai'],
+    ['day','날, 하루','📅','데이','ay'],['play','놀다','🤸','플레이','ay'],['say','말하다','💬','세이','ay'],
+    ['tree','나무','🌳','트리','ee'],['feet','발 (여러 개)','🦶','피트','ee'],['green','초록색','🟢','그린','ee'],['sleep','자다','😴','슬리프','ee'],
+    ['sea','바다','🌊','씨','ea'],['tea','차','🍵','티','ea'],['leaf','잎','🍃','리프','ea'],
+    ['boat','보트','⛵','보우트','oa'],['coat','외투','🧥','코우트','oa'],['road','길','🛣️','로우드','oa'],
+    ['snow','눈','❄️','스노우','ow'],['slow','느린','🐢','슬로우','ow'],['grow','자라다','🌱','그로우','ow']
+  ],
+  7:[
+    ['car','자동차','🚗','카r','ar'],['star','별','⭐','스타r','ar'],['park','공원','🌳','파r크','ar'],['arm','팔','💪','아r암','ar'],['farm','농장','🚜','파r암','ar'],
+    ['corn','옥수수','🌽','코r온','or'],['fork','포크','🍴','포r크','or'],['sport','운동','⚽','스포r트','or'],['short','짧은','📏','쇼r트','or'],
+    ['her','그녀의','👩','허r','er'],['river','강','🏞️','리버r','er'],['winter','겨울','⛄','윈터r','er'],['tiger','호랑이','🐅','타이거r','er'],
+    ['bird','새','🐦','버r드','ir'],['girl','소녀','👧','거r얼','ir'],['shirt','셔츠','👕','셔r트','ir'],['first','첫 번째','🥇','퍼r스트','ir'],
+    ['turn','돌다','🔄','터r언','ur'],['burn','타다','🔥','버r언','ur'],['hurt','다치다','🤕','허r트','ur']
   ]
 };
 
@@ -1008,7 +1038,7 @@ const ITEMS = Object.entries(RAW).flatMap(([l,rows]) =>
 SENTENCES.forEach((r,i) => ITEMS.push({id:`5-s${i}`, lv:5, w:r[0], ko:r[1], emoji:r[2], hint:r[3], focus:'문장', sentence:true}));
 const BYID = Object.fromEntries(ITEMS.map(w => [w.id,w]));
 
-const LESSONS = [1,2,3,4,5].flatMap(l => {
+const LESSONS = LEVELS.flatMap(l => {
   const a = ITEMS.filter(w => w.lv === l);
   const size = l === 1 ? 13 : 10;
   return Array.from({length:Math.ceil(a.length/size)}, (_,i) => ({
@@ -1090,9 +1120,14 @@ function normalize(o) {
   s.attempts = Array.isArray(o.attempts) ? o.attempts.slice(-800) : [];
   s.aids = o.aids && typeof o.aids === 'object' ? o.aids : {};
   s.seen = Array.isArray(o.seen) ? o.seen : [];
-  s.level = Math.max(0, Math.min(5, +s.level || 0));
-  s.unlocked = Math.max(1, Math.min(5, +s.unlocked || 1));
-  s.activeLevel = Math.max(1, Math.min(5, +s.activeLevel || 1));
+  s.level = Math.max(0, Math.min(MAXLV, +s.level || 0));
+  s.unlocked = Math.max(1, Math.min(MAXLV, +s.unlocked || 1));
+  s.activeLevel = Math.max(1, Math.min(MAXLV, +s.activeLevel || 1));
+  // 5단계까지 끝낸 기존 기록이 있으면 새로 생긴 다음 단계를 열어 줘요.
+  for (let l = 5; l < MAXLV; l++) {
+    const ls = LESSONS.filter(x => x.lv === l);
+    if (ls.length && ls.every(x => s.completed.includes(x.id))) s.unlocked = Math.max(s.unlocked, l + 1);
+  }
   s.ch = {done:Array.isArray(o.ch?.done) ? o.ch.done : [], runs:o.ch?.runs || {}, delayed:o.ch?.delayed || null, started:Array.isArray(o.ch?.started) ? o.ch.started : []};
   s.pref = {short:!!o.pref?.short};
   if (!validSession(s.session)) s.session = null;
@@ -1391,6 +1426,14 @@ function speakSentence(text, rate, el, done) {
 
 // ===== 활동 단계 만들기: 기존 레슨, 실전 챕터, 복습, 다음 날 확인 =====
 const DG = ['sh','ch','th','ck'];
+// 6·7단계 철자 묶음 (빈칸 문제의 보기는 같은 무리 안에서 골라요)
+const TEAMS6 = ['ai','ay','ee','ea','oa','ow'];
+const TEAMS7 = ['ar','or','er','ir','ur'];
+const TEAMS = [...TEAMS6, ...TEAMS7];
+// 같은 소리를 내는 철자끼리는 서로 보기로 내지 않아요 (듣고 구별할 수 없으니까요)
+const SAME_SOUND = [['ai','ay'],['ee','ea'],['oa','ow'],['er','ir','ur']];
+const sameSound = (a, b) => a === b || SAME_SOUND.some(g => g.includes(a) && g.includes(b));
+const teamFoils = t => (TEAMS6.includes(t) ? TEAMS6 : TEAMS7).filter(x => !sameSound(x, t));
 const KIND = {listenpick:'choice', pair:'choice', picture:'choice', first:'choice', meaning:'choice', odd:'choice',
   count:'choice', silent:'choice', chainpos:'choice', fill:'spell', build:'spell', chainbuild:'spell', type:'spell',
   sentorder:'spell', decode:'decode', comp:'comp'};
@@ -1405,7 +1448,7 @@ const uniq = a => [...new Set(a)];
 function tilesFor(word) {
   const us = wordUnits(word);
   if (us) return us.map(u => u.t);
-  return word.toLowerCase().match(/sh|ch|th|ck|ee|oo|ng|qu|./g) || [];
+  return word.toLowerCase().match(/sh|ch|th|ck|ee|oo|ng|qu|ai|ay|ea|oa|ow|ar|or|er|ir|ur|./g) || [];
 }
 function buildBank(word) {
   const tiles = tilesFor(word);
@@ -1414,6 +1457,8 @@ function buildBank(word) {
   const vowelTile = tiles.some(t => t.length === 1 && 'aeiou'.includes(t));
   const dgTile = tiles.some(t => DG.includes(t));
   if (dgTile) extra.push(...sample(DG.filter(d => !has(d)), 1));
+  const team = tiles.find(t => TEAMS.includes(t));
+  if (team) extra.push(...sample(teamFoils(team).filter(d => !has(d)), 1));
   if (vowelTile) extra.push(...sample('aeiou'.split('').filter(v => !has(v)), 1));
   const cons = 'mptsnrdb'.split('').filter(c => !has(c) && !(dgTile && ['s','h','c','t'].includes(c)));
   while (extra.length < 2) { const c = sample(cons.filter(x => !extra.includes(x)), 1)[0]; if (!c) break; extra.push(c); }
@@ -1478,7 +1523,16 @@ function blankIndex(w) {
 }
 function stepFill(w, extra={}) {
   const us = wordUnits(w);
-  if (!us) return stepFirst(w, extra);
+  if (!us) {
+    const tiles = tilesFor(w);
+    const ti = tiles.findIndex(t => TEAMS.includes(t));
+    if (ti < 0) return stepFirst(w, extra);
+    const foils = teamFoils(tiles[ti]);
+    const picked = [];
+    shuffle(foils).forEach(x => { if (picked.length < 2 && !picked.some(y => sameSound(x, y))) picked.push(x); });
+    const {opts, a} = optionsWithAnswer(tiles[ti], picked);
+    return {t:'fill', w, blank:ti, opts, a, ...extra};
+  }
   const i = blankIndex(w);
   const u = us[i];
   let pool;
@@ -1580,6 +1634,7 @@ function lessonStepsFor(lesson, opts={}) {
     if (lv === 2) return i % 2 ? stepFill(it.w, e) : stepBuild(it.w, e);
     if (lv === 3) return [stepBuild(it.w, e), stepFill(it.w, e), stepType(it.w, e)][i % 3];
     if (lv === 4) return [stepBuild(it.w, e), stepFill(it.w, e), stepSilent(it.w, e), stepType(it.w, e)][i % 4];
+    if (lv >= 6) return [stepFill(it.w, e), stepBuild(it.w, e), stepType(it.w, e)][i % 3];
     return [stepType(it.w, e), stepBuild(it.w, e), stepListenPick(it.w, pool, e)][i % 3];
   };
   const steps = [];
@@ -1794,7 +1849,7 @@ function infoFor(step) {
 
 // ----- 철자 단위 / 소리 묶음 표시 -----
 function unitRow(w, blank=-1) {
-  const us = wordUnits(w) || tilesFor(w).map(t => ({t, kind:'c', sil:false}));
+  const us = wordUnits(w) || tilesFor(w).map(t => ({t, kind:TEAMS.includes(t) || DG.includes(t) ? 'dg' : VOWELS.includes(t) ? 'v' : 'c', sil:false}));
   return `<div class="urow" aria-label="${esc(w)}의 철자 단위">${us.map((u,i) =>
     `<span class="u ${u.kind} ${u.sil?'sil':''} ${i===blank?'blank':''}">${i===blank ? '＿' : esc(u.t)}</span>`).join('')}</div>`;
 }
@@ -2413,8 +2468,8 @@ function finalizeSession() {
     if (levelCompleted(lv)) {
       info.levelDone = true;
       S.level = Math.max(S.level, lv);
-      S.unlocked = Math.max(S.unlocked, Math.min(5, lv + 1));
-      S.activeLevel = Math.min(5, lv + 1);
+      S.unlocked = Math.max(S.unlocked, Math.min(MAXLV, lv + 1));
+      S.activeLevel = Math.min(MAXLV, lv + 1);
       if (lv === 5) info.extra.push('실전 챕터가 열렸어요. 짧은 글 읽기까지 이어가 봐요.');
     }
   } else if (sess.kind === 'chapter') {
@@ -2950,7 +3005,7 @@ function coursesView() {
     <p>한 단계를 마치면 다음 문이 열려요.</p>
   </div>
   <div class="stack">
-    ${[1,2,3,4,5].map(l => {
+    ${LEVELS.map(l => {
       const ls = LESSONS.filter(x => x.lv === l);
       const done = ls.filter(x => S.completed.includes(x.id)).length;
       const locked = l > S.unlocked;
@@ -3121,7 +3176,7 @@ function finishView() {
     <h1>${f.levelDone ? `${f.lv}단계를 완주했어요!` : '한 걸음 더 자랐어요!'}</h1>
     <p>${[unaided, comp, sr].filter(Boolean).join('<br>')}<br>틀린 항목은 복습 일정에 담아두었어요.<br>${esc(kindLine)}</p>
     <div class="pills"><span class="pill">🔥 ${streakNow()}일 연속</span><span class="pill">오늘 ${S.daily.words.length}개 연습</span></div>
-    ${f.levelDone && f.lv < 5 ? '<p>다음 단계가 열렸어요. 차근차근 계속 가요.</p>' : ''}
+    ${f.levelDone && f.lv < MAXLV ? '<p>다음 단계가 열렸어요. 차근차근 계속 가요.</p>' : ''}
     ${(f.extra || []).map(t => `<p>${esc(t)}</p>`).join('')}
     ${primary('오늘의 홈으로','home')}
     <button class="btn" data-action="courses">학습 코스 보기</button>
