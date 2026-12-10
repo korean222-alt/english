@@ -377,6 +377,38 @@ label.small { display:block; margin-bottom:8px }
   .listen { min-width:70px }
   .audio { flex-wrap:wrap }
 }
+/* ===== 내 진로 단어 (컴활 함수 · SQL · 패션/커머스) ===== */
+.cbig { font-size:clamp(30px,9vw,50px); font-weight:800; letter-spacing:1px; line-height:1.25; word-break:break-word }
+.cword-list { display:grid; gap:8px; margin-top:8px }
+.cword {
+  display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+  background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 12px; min-height:56px;
+}
+.cword .grow b { font-size:17px; word-break:break-word }
+.cword .grow small { display:block; font-size:12px; color:var(--muted) }
+.cword .grow span { display:block; font-size:14px }
+.cword .lv { font-size:11px; color:var(--green); white-space:nowrap; font-weight:750 }
+.cgroup { font-size:12px; color:var(--green); font-weight:750; margin:18px 0 2px; letter-spacing:.5px }
+.code {
+  font-family:ui-monospace,Menlo,Consolas,monospace; font-size:16px; line-height:1.6;
+  background:#1f3a31; color:#eaf5e6; border-radius:14px; padding:14px 16px;
+  text-align:left; white-space:pre-wrap; word-break:break-all; width:100%;
+}
+.passage-en { font-size:21px; line-height:1.75; text-align:left; width:100% }
+.chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center }
+.chip {
+  background:var(--mint); border:1px solid #cbded0; border-radius:999px;
+  padding:5px 11px; font-size:13px; min-height:36px; font-weight:650;
+}
+.corigin {
+  background:#fff9ec; border:1px solid #f1e2c4; border-radius:12px;
+  padding:10px 12px; font-size:14px; text-align:left; width:100%;
+}
+.cstat { display:flex; justify-content:space-between; align-items:baseline; gap:8px }
+.cstat b { font-size:22px }
+.row2 { display:flex; gap:10px; margin-top:14px }
+.row2 .btn { margin:0; flex:1 }
+.cmask { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:24px; letter-spacing:4px; font-weight:800 }
 </style>
 </head>
 <body>
@@ -2728,7 +2760,7 @@ function onAct(act, el) {
 }
 
 function onAction(a, el) {
-  if (['home','courses','review','records'].includes(a)) { navigate(a); return; }
+  if (['home','courses','review','records','career'].includes(a)) { navigate(a); return; }
   switch (a) {
     case 'start-learning': return startLearning();
     case 'start-review': return startReview();
@@ -2779,6 +2811,8 @@ function onClick(e) {
     speak(w, 0.7);
     return;
   }
+  const ca = e.target.closest('[data-cact]');
+  if (ca) { onCareer(ca.dataset.cact, ca); return; }
   const a = e.target.closest('[data-act]');
   if (a && a.tagName !== 'INPUT') { onAct(a.dataset.act, a); return; }
   const b = e.target.closest('[data-action]');
@@ -2798,6 +2832,12 @@ function onClick(e) {
 
 function onInput(e) {
   const t = e.target;
+  if (t.id === 'ctyped') {
+    const st = cCur(); if (!st || st.done) return;
+    st.typed = t.value.slice(0, 40);
+    const b = $('[data-cact="check"]'); if (b) b.disabled = !st.typed.trim();
+    return;
+  }
   if (t.matches?.('input[data-act="typed"]')) {
     const step = curStep(); if (!step) return;
     const q = qOf(step);
@@ -2809,6 +2849,7 @@ function onInput(e) {
   }
 }
 function onKey(e) {
+  if (e.key === 'Enter' && e.target.id === 'ctyped') { e.preventDefault(); cCheckSpell(); return; }
   if (e.key === 'Enter' && e.target.matches?.('input[data-act="typed"]')) { e.preventDefault(); doCheck(false); }
 }
 
@@ -2838,13 +2879,14 @@ function navigate(p) {
   stopSpeech(); passTok++;
   page = p;
   if (p === 'courses') { courseLevel = 0; chapterOpen = false; }
+  if (p === 'career') { CR.view = null; CR.read = null; }
   render(true);
 }
 
 function chrome() {
   rollDay();
   $('#streak').innerHTML = `<span aria-hidden="true">🔥</span> ${streakNow()}일 연속`;
-  $('#nav').hidden = ['run','test','result','finish'].includes(page);
+  $('#nav').hidden = ['run','test','result','finish','crun'].includes(page);
   $('#nav').innerHTML = [['home','홈'],['courses','학습 코스'],['review','복습'],['records','내 기록']].map(([p,label]) => `
     <button data-action="${p}" class="${page===p?'active':''}" ${page===p?'aria-current="page"':''}>
       <svg viewBox="0 0 24 24" aria-hidden="true">${icons[p]}</svg>${label}
@@ -2854,7 +2896,7 @@ function chrome() {
 function render(focus=false) {
   chrome();
   const views = {home:homeView, courses:coursesView, review:reviewView, records:recordsView,
-    run:runView, test:testView, result:resultView, finish:finishView};
+    run:runView, test:testView, result:resultView, finish:finishView, career:careerView, crun:careerRunView};
   let html;
   try { html = (views[page] || homeView)(); }
   catch (err) { console.error(err); html = `<div class="card"><h2>화면을 그리지 못했어요</h2><p class="hint">홈으로 돌아가면 기록은 그대로예요.</p></div>${primary('홈으로','home')}`; page = 'home'; }
@@ -2917,6 +2959,10 @@ function homeView() {
   <button class="btn" data-action="chapter-open" style="margin-top:12px">
     <span>${rec ? '⭐ ' : ''}실전 챕터 · ${S.ch.done.length} / 10회</span>
     <span class="small">${rec ? '추천' : '5단계 이후 추천'}</span>
+  </button>
+  <button class="btn" data-action="career">
+    <span>💼 내 진로 단어</span>
+    <span class="small">${careerDueTotal() ? `복습 ${careerDueTotal()}개` : '컴활 함수부터'}</span>
   </button>
   <button class="btn" data-action="start-test">
     ${S.test ? '진행 중인 진단 이어하기' : '내 영어 실력 알아보기'}<span class="small">약 3분</span>
@@ -3019,6 +3065,11 @@ function coursesView() {
     <button class="course" data-action="chapter-open">
       <span class="badge">${chapterRecommended() ? '⭐' : '실'}</span>
       <span class="grow"><strong>실전 챕터</strong><small>처음 보는 단어부터 짧은 글까지 · ${S.ch.done.length}/10회${chapterRecommended() ? ' · 추천' : ''}</small>${progress(S.ch.done.length, 10)}</span>
+      <span aria-hidden="true">›</span>
+    </button>
+    <button class="course" data-action="career">
+      <span class="badge">💼</span>
+      <span class="grow"><strong>내 진로 단어</strong><small>컴활 함수 · SQL · 패션/커머스 영어</small></span>
       <span aria-hidden="true">›</span>
     </button>
   </div>`;
@@ -3183,6 +3234,499 @@ function finishView() {
   </div>`;
 }
 
+// ===== 내 진로 단어: 컴활 함수 · SQL · 패션/커머스 (지훈 맞춤) =====
+// 기본(파닉스 1~5단계)이 먼저예요. 컴활 함수는 지금 시험 공부에 바로 쓰여서 처음부터 열어두고,
+// SQL과 패션·커머스 단어는 5단계를 마치면 열려요. (원하면 '미리 열어보기'로 열 수 있어요.)
+// 기록은 파닉스 기록과 따로 저장해서, 기존 기록에는 손대지 않아요.
+// 필드: w 단어(정답 철자) · ko 읽는 법 · m 뜻 · o 이름 뜻/기억 팁 · ex 예시 · exm 예시 뜻 · g 묶음 · say 음성용 텍스트 · alt 글에서 같이 찾을 말
+const CKEY = 'soributeo-career-v1';
+const CINT = [0, DAY, 3*DAY, 7*DAY, 14*DAY];   // 맞히면 1일 → 3일 → 7일 → 14일, 틀리면 10분 뒤 다시
+const CDECKS = ['excel','sql','fashion'];
+
+const CAREER = {
+excel: {
+  title:'컴활 함수', icon:'📊', gate:false, readTitle:'식 읽기',
+  why:'컴활 시험에 바로 나와요. 함수 이름은 대부분 진짜 영어 단어라서, 단어 뜻을 알면 철자가 덜 헷갈려요.',
+  words:[
+    {g:'수학·통계', w:'SUM', ko:'썸', m:'모두 더하기 (합계)', o:'sum = 합계, 총합', ex:'=SUM(A1:A5)', exm:'A1부터 A5까지 모두 더해요'},
+    {g:'수학·통계', w:'AVERAGE', ko:'애버리지', m:'평균', o:'average = 평균', ex:'=AVERAGE(B2:B10)', exm:'B2~B10의 평균을 구해요'},
+    {g:'수학·통계', w:'MAX', ko:'맥스', m:'가장 큰 값', o:'maximum(최대)의 줄임말', ex:'=MAX(C2:C20)', exm:'C2~C20에서 가장 큰 값'},
+    {g:'수학·통계', w:'MIN', ko:'민', m:'가장 작은 값', o:'minimum(최소)의 줄임말', ex:'=MIN(C2:C20)', exm:'C2~C20에서 가장 작은 값'},
+    {g:'수학·통계', w:'COUNT', ko:'카운트', m:'숫자가 든 칸 개수', o:'count = 세다', ex:'=COUNT(B2:B10)', exm:'B2~B10에서 숫자가 들어 있는 칸 수'},
+    {g:'수학·통계', w:'COUNTA', ko:'카운트에이', m:'비어 있지 않은 칸 개수', o:'COUNT + A. 숫자든 글자든 다(all) 센다고 기억해요', say:'count a', ex:'=COUNTA(A2:A30)', exm:'A2~A30에서 뭐라도 들어 있는 칸 수'},
+    {g:'수학·통계', w:'COUNTBLANK', ko:'카운트블랭크', m:'빈 칸 개수', o:'count(세다) + blank(빈칸)', say:'count blank', ex:'=COUNTBLANK(D2:D20)', exm:'D2~D20에서 비어 있는 칸 수'},
+    {g:'수학·통계', w:'COUNTIF', ko:'카운트이프', m:'조건에 맞는 칸 개수', o:'count(세다) + if(만약 ~라면)', say:'count if', ex:'=COUNTIF(C2:C20,"여")', exm:'C2~C20에서 "여"인 칸이 몇 개인지'},
+    {g:'수학·통계', w:'SUMIF', ko:'썸이프', m:'조건에 맞는 값만 더하기', o:'sum(합계) + if(만약 ~라면)', say:'sum if', ex:'=SUMIF(A2:A9,"상의",C2:C9)', exm:'A열이 "상의"인 줄의 C열 값만 더해요'},
+    {g:'수학·통계', w:'AVERAGEIF', ko:'애버리지이프', m:'조건에 맞는 값의 평균', o:'average(평균) + if(만약 ~라면)', say:'average if', ex:'=AVERAGEIF(B2:B9,"1반",D2:D9)', exm:'B열이 "1반"인 줄의 D열 평균'},
+    {g:'수학·통계', w:'ROUND', ko:'라운드', m:'반올림', o:'round = 둥근. 숫자를 둥글게 다듬는다고 기억해요', ex:'=ROUND(3.456,1)', exm:'소수 첫째 자리까지 반올림 → 3.5'},
+    {g:'수학·통계', w:'ROUNDUP', ko:'라운드업', m:'올림', o:'round + up(위로)', say:'round up', ex:'=ROUNDUP(3.41,1)', exm:'소수 첫째 자리까지 올림 → 3.5'},
+    {g:'수학·통계', w:'ROUNDDOWN', ko:'라운드다운', m:'내림', o:'round + down(아래로)', say:'round down', ex:'=ROUNDDOWN(3.49,1)', exm:'소수 첫째 자리까지 내림 → 3.4'},
+    {g:'수학·통계', w:'INT', ko:'인트', m:'소수점 아래를 버린 정수 (내림)', o:'integer(정수)의 줄임말', ex:'=INT(7.8)', exm:'7.8 → 7'},
+    {g:'수학·통계', w:'MOD', ko:'모드', m:'나눈 나머지', o:'modulo(나머지 계산)의 줄임말', ex:'=MOD(10,3)', exm:'10을 3으로 나눈 나머지 → 1'},
+    {g:'수학·통계', w:'ABS', ko:'앱스', m:'절댓값 (마이너스 떼기)', o:'absolute(절대적인)의 줄임말', ex:'=ABS(-5)', exm:'-5 → 5'},
+    {g:'수학·통계', w:'POWER', ko:'파워', m:'거듭제곱', o:'power = 힘, 거듭제곱', ex:'=POWER(2,3)', exm:'2를 3번 곱해요 → 8'},
+    {g:'수학·통계', w:'SQRT', ko:'스퀘어루트', m:'제곱근 (루트)', o:'square root(제곱근)의 줄임말', say:'square root', ex:'=SQRT(16)', exm:'16의 제곱근 → 4'},
+    {g:'수학·통계', w:'RANK.EQ', ko:'랭크 이퀄', m:'순위 (몇 등인지)', o:'rank(순위) + eq(equal, 같은). 점이 들어가는 걸 꼭 기억해요', say:'rank equal', ex:'=RANK.EQ(B2,$B$2:$B$10)', exm:'B2가 B2~B10 중 몇 등인지 (큰 값이 1등)'},
+    {g:'수학·통계', w:'LARGE', ko:'라지', m:'k번째로 큰 값', o:'large = 큰', ex:'=LARGE(B2:B10,2)', exm:'두 번째로 큰 값'},
+    {g:'수학·통계', w:'SMALL', ko:'스몰', m:'k번째로 작은 값', o:'small = 작은', ex:'=SMALL(B2:B10,3)', exm:'세 번째로 작은 값'},
+    {g:'논리', w:'IF', ko:'이프', m:'조건에 따라 다른 값 보여주기', o:'if = 만약 ~라면', ex:'=IF(B2>=60,"합격","불합격")', exm:'B2가 60 이상이면 "합격", 아니면 "불합격"'},
+    {g:'논리', w:'AND', ko:'앤드', m:'조건이 모두 맞으면 TRUE', o:'and = 그리고', ex:'=AND(B2>=70,C2>=70)', exm:'B2와 C2가 둘 다 70 이상인지'},
+    {g:'논리', w:'OR', ko:'오어', m:'조건이 하나라도 맞으면 TRUE', o:'or = 또는', ex:'=OR(B2>=90,C2>=90)', exm:'B2나 C2 중 하나라도 90 이상인지'},
+    {g:'논리', w:'NOT', ko:'낫', m:'TRUE와 FALSE를 뒤집기', o:'not = ~이 아닌', ex:'=NOT(B2>=60)', exm:'60 이상이 아니면 TRUE'},
+    {g:'논리', w:'IFERROR', ko:'이프에러', m:'오류가 나면 대신 보여줄 값', o:'if(만약) + error(오류)', say:'if error', ex:'=IFERROR(B2/C2,0)', exm:'나누다 오류가 나면 0을 보여줘요'},
+    {g:'글자', w:'LEFT', ko:'레프트', m:'왼쪽부터 글자 뽑기', o:'left = 왼쪽', ex:'=LEFT("MUSINSA",3)', exm:'왼쪽부터 3글자 → MUS'},
+    {g:'글자', w:'RIGHT', ko:'라이트', m:'오른쪽부터 글자 뽑기', o:'right = 오른쪽', ex:'=RIGHT("MUSINSA",2)', exm:'오른쪽부터 2글자 → SA'},
+    {g:'글자', w:'MID', ko:'미드', m:'중간에서 글자 뽑기', o:'middle(가운데)의 줄임말', ex:'=MID("MUSINSA",3,2)', exm:'3번째 글자부터 2글자 → SI'},
+    {g:'글자', w:'LEN', ko:'렌', m:'글자 수 세기', o:'length(길이)의 줄임말', ex:'=LEN("MUSINSA")', exm:'글자 수 → 7'},
+    {g:'글자', w:'UPPER', ko:'어퍼', m:'모두 대문자로', o:'upper = 위쪽 (대문자 = uppercase)', ex:'=UPPER("shoes")', exm:'→ SHOES'},
+    {g:'글자', w:'LOWER', ko:'로어', m:'모두 소문자로', o:'lower = 아래쪽 (소문자 = lowercase)', ex:'=LOWER("SHOES")', exm:'→ shoes'},
+    {g:'글자', w:'PROPER', ko:'프로퍼', m:'단어 첫 글자만 대문자로', o:'proper = 제대로 된', ex:'=PROPER("musinsa store")', exm:'→ Musinsa Store'},
+    {g:'글자', w:'TRIM', ko:'트림', m:'쓸데없는 공백 지우기', o:'trim = 다듬다, 손질하다', ex:'=TRIM(A2)', exm:'A2 앞뒤와 중복된 띄어쓰기를 정리해요'},
+    {g:'글자', w:'REPLACE', ko:'리플레이스', m:'위치를 정해서 글자 바꾸기', o:'replace = 바꾸다, 교체하다', ex:'=REPLACE("2026",1,2,"19")', exm:'1번째부터 2글자를 19로 → 1926'},
+    {g:'글자', w:'SUBSTITUTE', ko:'서브스티튜트', m:'특정 글자를 찾아서 바꾸기', o:'substitute = 대신하다, 대체하다', ex:'=SUBSTITUTE(A2,"-","")', exm:'A2에서 - 를 모두 지워요'},
+    {g:'글자', w:'CONCAT', ko:'컨캣', m:'글자 이어 붙이기', o:'concatenate(사슬처럼 잇다)의 줄임말', ex:'=CONCAT(A2,B2)', exm:'A2와 B2 글자를 이어 붙여요'},
+    {g:'글자', w:'FIND', ko:'파인드', m:'글자 위치 찾기 (대소문자 구분)', o:'find = 찾다', ex:'=FIND("S","MUSINSA")', exm:'S가 처음 나오는 위치 → 3'},
+    {g:'글자', w:'SEARCH', ko:'서치', m:'글자 위치 찾기 (대소문자 구분 안 함)', o:'search = 검색하다', ex:'=SEARCH("s","MUSINSA")', exm:'대소문자 상관없이 찾아요 → 3'},
+    {g:'날짜·시간', w:'TODAY', ko:'투데이', m:'오늘 날짜', o:'today = 오늘', ex:'=TODAY()', exm:'오늘 날짜를 보여줘요'},
+    {g:'날짜·시간', w:'NOW', ko:'나우', m:'지금 날짜와 시간', o:'now = 지금', ex:'=NOW()', exm:'지금 날짜와 시각'},
+    {g:'날짜·시간', w:'YEAR', ko:'이어', m:'날짜에서 연도만', o:'year = 해, 연도', ex:'=YEAR(A2)', exm:'A2 날짜의 연도'},
+    {g:'날짜·시간', w:'MONTH', ko:'먼스', m:'날짜에서 월만', o:'month = 달', ex:'=MONTH(A2)', exm:'A2 날짜의 월'},
+    {g:'날짜·시간', w:'DAY', ko:'데이', m:'날짜에서 일만', o:'day = 날, 하루', ex:'=DAY(A2)', exm:'A2 날짜의 일'},
+    {g:'날짜·시간', w:'WEEKDAY', ko:'위크데이', m:'요일 번호', o:'weekday = 요일, 평일', ex:'=WEEKDAY(A2)', exm:'A2가 무슨 요일인지 숫자로 (기본: 일요일 = 1)'},
+    {g:'날짜·시간', w:'DATE', ko:'데이트', m:'연·월·일로 날짜 만들기', o:'date = 날짜', ex:'=DATE(2027,7,15)', exm:'2027-07-15 날짜를 만들어요'},
+    {g:'날짜·시간', w:'HOUR', ko:'아워', m:'시간에서 시만', o:'hour = 시간, 시', ex:'=HOUR(B2)', exm:'B2 시각의 "시"'},
+    {g:'찾기·참조', w:'VLOOKUP', ko:'브이룩업', m:'세로 방향으로 찾아서 값 가져오기', o:'V = vertical(세로) + lookup(찾아보다)', say:'V lookup', ex:'=VLOOKUP(A2,$F$2:$H$20,3,FALSE)', exm:'A2를 F열에서 찾아, 그 줄의 3번째 칸 값을 가져와요'},
+    {g:'찾기·참조', w:'HLOOKUP', ko:'에이치룩업', m:'가로 방향으로 찾아서 값 가져오기', o:'H = horizontal(가로) + lookup(찾아보다)', say:'H lookup', ex:'=HLOOKUP("국어",A1:F3,2,FALSE)', exm:'1행에서 "국어"를 찾아, 그 열의 2번째 칸 값'},
+    {g:'찾기·참조', w:'INDEX', ko:'인덱스', m:'행·열 번호로 값 꺼내기', o:'index = 색인, 목록', ex:'=INDEX(A2:C10,3,2)', exm:'범위에서 3번째 행, 2번째 열 값'},
+    {g:'찾기·참조', w:'MATCH', ko:'매치', m:'값이 몇 번째에 있는지 찾기', o:'match = 맞추다, 일치하다', ex:'=MATCH("B",A2:A10,0)', exm:'"B"가 A2~A10에서 몇 번째인지'},
+    {g:'찾기·참조', w:'CHOOSE', ko:'추즈', m:'번호에 맞는 값 고르기', o:'choose = 고르다', ex:'=CHOOSE(2,"월","화","수")', exm:'2번째 값 → 화'},
+    {g:'데이터베이스', w:'DSUM', ko:'디썸', m:'조건표에 맞는 데이터 합계', o:'D = database(데이터베이스) + SUM', say:'D sum', ex:'=DSUM(A1:D20,"판매량",F1:F2)', exm:'F1:F2 조건에 맞는 줄의 판매량 합계'},
+    {g:'데이터베이스', w:'DAVERAGE', ko:'디애버리지', m:'조건표에 맞는 데이터 평균', o:'D = database + AVERAGE', say:'D average', ex:'=DAVERAGE(A1:D20,4,F1:F2)', exm:'조건에 맞는 줄의 4번째 열 평균'},
+    {g:'데이터베이스', w:'DCOUNT', ko:'디카운트', m:'조건표에 맞는 숫자 칸 개수', o:'D = database + COUNT', say:'D count', ex:'=DCOUNT(A1:D20,4,F1:F2)', exm:'조건에 맞는 줄 중 4번째 열에 숫자가 있는 칸 수'},
+    {g:'데이터베이스', w:'DMAX', ko:'디맥스', m:'조건표에 맞는 데이터 중 최댓값', o:'D = database + MAX', say:'D max', ex:'=DMAX(A1:D20,"점수",F1:F2)', exm:'조건에 맞는 줄의 점수 중 가장 큰 값'}
+  ],
+  reads:[
+    {x:'=SUM(B2:B6)', k:'B2부터 B6까지 모두 더해요.'},
+    {x:'=IF(C2>=60,"합격","불합격")', k:'C2가 60 이상이면 "합격", 아니면 "불합격"을 보여줘요.', n:'IF(조건, 맞을 때, 틀릴 때) 순서예요.'},
+    {x:'=COUNTIF(D2:D20,"여")', k:'D2~D20에서 "여"라고 적힌 칸이 몇 개인지 세요.'},
+    {x:'=ROUND(AVERAGE(B2:B10),1)', k:'B2~B10의 평균을 구한 다음, 소수 첫째 자리까지 반올림해요.', n:'안쪽 함수부터 계산해요.'},
+    {x:'=IF(AND(B2>=70,C2>=70),"통과","")', k:'B2와 C2가 둘 다 70 이상이면 "통과", 아니면 빈칸이에요.'},
+    {x:'=VLOOKUP(A2,$F$2:$H$20,3,FALSE)', k:'A2 값을 F2:H20의 첫 열에서 찾아서, 그 줄의 3번째 칸 값을 가져와요.', n:'FALSE = 정확히 같은 값만 찾아요. $는 칸 주소를 고정하는 표시예요.'},
+    {x:'=IFERROR(VLOOKUP(A2,F2:G9,2,0),"없음")', k:'A2를 찾아서 2번째 칸 값을 가져오는데, 찾다가 오류가 나면 "없음"을 보여줘요.'},
+    {x:'=LEFT(A2,2)&"**"', k:'A2의 왼쪽 두 글자 뒤에 ** 를 붙여요.', n:'& 는 글자를 이어 붙이는 기호예요.'},
+    {x:'=YEAR(TODAY())-B2', k:'올해 연도에서 B2(예: 태어난 해)를 빼요.', n:'나이 계산할 때 자주 써요.'},
+    {x:'=RANK.EQ(B2,$B$2:$B$10)', k:'B2가 B2~B10 중에서 몇 등인지 구해요 (큰 값이 1등).'},
+    {x:'=SUMIF(A2:A9,"상의",C2:C9)', k:'A2~A9가 "상의"인 줄만 골라서 C열 값을 더해요.'},
+    {x:'=CHOOSE(WEEKDAY(A2),"일","월","화","수","목","금","토")', k:'A2 날짜의 요일 번호를 구하고, 그 번호에 맞는 요일 이름을 보여줘요.'}
+  ]
+},
+sql: {
+  title:'SQL 명령어', icon:'🗄️', gate:true, readTitle:'쿼리 읽기',
+  why:'SQLD 시험과 무신사 공고에 계속 나오는 SQL이에요. 명령어가 짧은 영어 문장처럼 생겨서, 단어 뜻을 알면 쿼리가 읽혀요.',
+  words:[
+    {g:'가져오기', w:'SELECT', ko:'셀렉트', m:'가져올 칸(열) 고르기', o:'select = 고르다', ex:'SELECT name FROM products;', exm:'products 표에서 name 칸을 가져와요'},
+    {g:'가져오기', w:'FROM', ko:'프롬', m:'어느 표에서 가져올지', o:'from = ~에서', ex:'SELECT * FROM orders;', exm:'orders 표에서 모든 칸을 가져와요'},
+    {g:'가져오기', w:'WHERE', ko:'웨어', m:'어떤 줄만 고를지 조건', o:'where = 어디에서 (어떤 경우에)', ex:'SELECT * FROM products WHERE price < 30000;', exm:'가격이 3만 원 미만인 줄만'},
+    {g:'가져오기', w:'AS', ko:'애즈', m:'칸이나 표에 별명 붙이기', o:'as = ~로서', ex:'SELECT price AS 가격 FROM products;', exm:'price 칸을 "가격"이라는 이름으로 보여줘요'},
+    {g:'가져오기', w:'DISTINCT', ko:'디스팅트', m:'중복을 빼고 하나씩', o:'distinct = 뚜렷이 다른', ex:'SELECT DISTINCT brand FROM products;', exm:'브랜드 이름을 중복 없이 하나씩'},
+    {g:'정렬·묶기', w:'ORDER BY', ko:'오더 바이', m:'정렬하기', o:'order = 순서, by = ~에 따라', ex:'SELECT * FROM products ORDER BY price;', exm:'가격 순서로 정렬해요'},
+    {g:'정렬·묶기', w:'ASC', ko:'에이에스씨', m:'오름차순 (작은 것부터)', o:'ascending(올라가는)의 줄임말. 안 쓰면 기본이 ASC예요', say:'ascending', ex:'ORDER BY price ASC', exm:'싼 것부터'},
+    {g:'정렬·묶기', w:'DESC', ko:'디에스씨', m:'내림차순 (큰 것부터)', o:'descending(내려가는)의 줄임말', say:'descending', ex:'ORDER BY price DESC', exm:'비싼 것부터'},
+    {g:'정렬·묶기', w:'GROUP BY', ko:'그룹 바이', m:'같은 값끼리 묶기', o:'group = 무리, 묶음', ex:'SELECT brand, COUNT(*) FROM products GROUP BY brand;', exm:'브랜드별로 묶어서 상품 수를 세요'},
+    {g:'정렬·묶기', w:'HAVING', ko:'해빙', m:'묶은 다음에 거는 조건', o:'having = 가지고 있는. WHERE는 묶기 전, HAVING은 묶은 뒤', ex:'GROUP BY brand HAVING COUNT(*) >= 10', exm:'상품이 10개 이상인 브랜드만'},
+    {g:'정렬·묶기', w:'COUNT', ko:'카운트', m:'개수 세기', o:'count = 세다', ex:'SELECT COUNT(*) FROM orders;', exm:'주문이 몇 줄인지'},
+    {g:'정렬·묶기', w:'SUM', ko:'썸', m:'합계', o:'sum = 합계', ex:'SELECT SUM(price) FROM orders;', exm:'가격의 합계'},
+    {g:'정렬·묶기', w:'AVG', ko:'애버리지', m:'평균', o:'average(평균)의 줄임말. 엑셀과 달리 SQL은 AVG예요', say:'average', ex:'SELECT AVG(price) FROM products;', exm:'평균 가격'},
+    {g:'조건', w:'LIKE', ko:'라이크', m:'비슷한 글자 찾기 (% 와 함께)', o:'like = ~와 비슷한', ex:"WHERE name LIKE '%jacket%'", exm:'이름에 jacket이 들어간 것'},
+    {g:'조건', w:'IN', ko:'인', m:'목록 중 하나인지', o:'in = ~안에', ex:"WHERE size IN ('S','M')", exm:'사이즈가 S나 M인 것'},
+    {g:'조건', w:'BETWEEN', ko:'비트윈', m:'두 값 사이인지', o:'between = ~사이에. 양 끝 값도 포함해요', ex:'WHERE price BETWEEN 10000 AND 50000', exm:'1만 원 이상 5만 원 이하'},
+    {g:'조건', w:'NULL', ko:'널', m:'값이 없음', o:'null = 없는, 비어 있는. 0이나 빈 글자와는 달라요', ex:'WHERE memo IS NULL', exm:'메모가 비어 있는 줄'},
+    {g:'조건', w:'IS NULL', ko:'이즈 널', m:'값이 비어 있는지 확인', o:'is(~이다) + null. "= NULL"로는 확인이 안 돼요', ex:'WHERE phone IS NULL', exm:'전화번호가 없는 고객'},
+    {g:'조건', w:'CASE WHEN', ko:'케이스 웬', m:'조건별로 다른 값 (엑셀 IF 비슷)', o:'case = 경우, when = ~일 때', ex:"CASE WHEN price >= 100000 THEN '고가' ELSE '일반' END", exm:'10만 원 이상이면 고가, 아니면 일반'},
+    {g:'합치기', w:'JOIN', ko:'조인', m:'두 표를 연결해서 합치기', o:'join = 합치다, 연결하다', ex:'FROM orders JOIN customers ON ...', exm:'주문 표와 고객 표를 연결해요'},
+    {g:'합치기', w:'INNER JOIN', ko:'이너 조인', m:'양쪽에 다 있는 것만 합치기', o:'inner = 안쪽의', ex:'orders o INNER JOIN customers c ON o.customer_id = c.id', exm:'고객 번호가 양쪽에 다 있는 주문만'},
+    {g:'합치기', w:'LEFT OUTER JOIN', ko:'레프트 아우터 조인', m:'왼쪽 표는 전부 두고 합치기', o:'left(왼쪽) + outer(바깥쪽의)', ex:'customers c LEFT OUTER JOIN orders o ON c.id = o.customer_id', exm:'주문이 없는 고객까지 전부 보여줘요'},
+    {g:'합치기', w:'ON', ko:'온', m:'표를 연결하는 조건', o:'on = ~에 대해, ~을 기준으로', ex:'ON o.customer_id = c.id', exm:'고객 번호가 같은 것끼리 연결'},
+    {g:'합치기', w:'UNION', ko:'유니언', m:'결과를 위아래로 합치기 (중복 제거)', o:'union = 합침, 연합. UNION ALL은 중복도 그대로', ex:'SELECT name FROM a UNION SELECT name FROM b;', exm:'두 결과를 합쳐요'},
+    {g:'바꾸기', w:'INSERT', ko:'인서트', m:'새 줄 넣기', o:'insert = 끼워 넣다', ex:"INSERT INTO products VALUES (1, 'cap', 19000);", exm:'상품 한 줄을 새로 넣어요'},
+    {g:'바꾸기', w:'INTO', ko:'인투', m:'~안으로 (INSERT와 함께)', o:'into = ~안으로', ex:'INSERT INTO products ...', exm:'products 표 안으로 넣어요'},
+    {g:'바꾸기', w:'VALUES', ko:'밸류즈', m:'넣을 값들', o:'value = 값 (values = 값들)', ex:"VALUES (1, 'cap', 19000)", exm:'1번, cap, 19000원'},
+    {g:'바꾸기', w:'UPDATE', ko:'업데이트', m:'이미 있는 내용 바꾸기', o:'update = 최신으로 바꾸다', ex:'UPDATE products SET price = 29000 WHERE id = 7;', exm:'7번 상품 가격을 29000으로'},
+    {g:'바꾸기', w:'SET', ko:'셋', m:'바꿀 값 정하기 (UPDATE와 함께)', o:'set = 정하다, 놓다', ex:'SET price = 29000', exm:'가격을 29000으로 정해요'},
+    {g:'바꾸기', w:'DELETE', ko:'딜리트', m:'줄 지우기', o:'delete = 지우다', ex:'DELETE FROM orders WHERE id = 3;', exm:'3번 주문을 지워요'},
+    {g:'표·키·확정', w:'CREATE', ko:'크리에이트', m:'새로 만들기 (표 등)', o:'create = 만들다, 창조하다', ex:'CREATE TABLE products (...);', exm:'products 표를 만들어요'},
+    {g:'표·키·확정', w:'TABLE', ko:'테이블', m:'표', o:'table = 표, 탁자', ex:'CREATE TABLE brands (...);', exm:'brands 표'},
+    {g:'표·키·확정', w:'PRIMARY KEY', ko:'프라이머리 키', m:'기본키 (줄마다 겹치지 않는 대표 값)', o:'primary = 첫째의, 주된 + key = 열쇠', ex:'id INT PRIMARY KEY', exm:'id가 각 줄을 구별하는 값'},
+    {g:'표·키·확정', w:'FOREIGN KEY', ko:'포린 키', m:'외래키 (다른 표를 가리키는 값)', o:'foreign = 외국의, 바깥의 + key', ex:'FOREIGN KEY (brand_id) REFERENCES brands(id)', exm:'brand_id가 brands 표의 id를 가리켜요'},
+    {g:'표·키·확정', w:'COMMIT', ko:'커밋', m:'바꾼 내용 확정하기', o:'commit = 맡기다, 약속하다', ex:'COMMIT;', exm:'지금까지 바꾼 걸 저장 확정'},
+    {g:'표·키·확정', w:'ROLLBACK', ko:'롤백', m:'바꾼 내용 되돌리기', o:'roll back = 뒤로 되감다', ex:'ROLLBACK;', exm:'확정 전으로 되돌려요'}
+  ],
+  reads:[
+    {x:'SELECT name FROM products;', k:'products(상품) 표에서 name(이름) 칸을 가져와요.'},
+    {x:'SELECT name, price\nFROM products\nWHERE price < 30000;', k:'가격이 3만 원보다 싼 상품의 이름과 가격을 가져와요.'},
+    {x:'SELECT *\nFROM orders\nORDER BY order_date DESC;', k:'orders(주문) 표의 모든 칸을 주문 날짜 최신순으로 보여줘요.', n:'* 는 "모든 칸"이라는 뜻이에요.'},
+    {x:'SELECT DISTINCT category\nFROM products;', k:'상품 카테고리를 중복 없이 하나씩 보여줘요.'},
+    {x:"SELECT name\nFROM products\nWHERE name LIKE '%jacket%';", k:'이름에 jacket이 들어간 상품을 찾아요.', n:'% 는 "아무 글자나 몇 개든"이라는 뜻이에요.'},
+    {x:'SELECT name\nFROM products\nWHERE price BETWEEN 10000 AND 50000;', k:'가격이 1만 원 이상 5만 원 이하인 상품 이름을 가져와요.'},
+    {x:'SELECT brand, COUNT(*)\nFROM products\nGROUP BY brand;', k:'브랜드별로 상품이 몇 개인지 세요.'},
+    {x:'SELECT brand, SUM(sales) AS total\nFROM orders\nGROUP BY brand\nHAVING SUM(sales) > 1000000;', k:'브랜드별 매출 합계를 total이라는 이름으로 보여주는데, 합계가 100만 원을 넘는 브랜드만 보여줘요.'},
+    {x:'SELECT o.id, c.name\nFROM orders o\nINNER JOIN customers c\nON o.customer_id = c.id;', k:'주문 표와 고객 표를 고객 번호로 연결해서, 주문 번호와 고객 이름을 함께 보여줘요.', n:'orders o 처럼 표 이름 뒤에 짧은 별명을 붙일 수 있어요.'},
+    {x:'UPDATE products\nSET price = 29000\nWHERE id = 7;', k:'7번 상품의 가격을 29000원으로 바꿔요.', n:'WHERE를 빼먹으면 모든 상품 가격이 바뀌어요!'}
+  ]
+},
+fashion: {
+  title:'패션·커머스 단어', icon:'👕', gate:true, readTitle:'짧은 글 읽기',
+  why:'무신사 같은 패션 회사 공고와 업무에서 쓰는 단어예요. 한국어로도 그대로 쓰는 말이 많아서, 철자만 익히면 금방 늘어요.',
+  words:[
+    {g:'상품', w:'fashion', ko:'패션', m:'패션, 유행하는 옷차림', ex:'I like street fashion.', exm:'나는 스트리트 패션을 좋아해요.'},
+    {g:'상품', w:'brand', ko:'브랜드', m:'브랜드, 상표', ex:'This brand is popular.', exm:'이 브랜드는 인기가 많아요.'},
+    {g:'상품', w:'item', ko:'아이템', m:'상품 하나, 품목', ex:'This item is new.', exm:'이 상품은 신상이에요.'},
+    {g:'상품', w:'product', ko:'프로덕트', m:'상품, 제품', ex:'We sell 100 products.', exm:'우리는 상품 100개를 팔아요.'},
+    {g:'상품', w:'category', ko:'캐터고리 (카테고리)', m:'분류 (상의·신발 등)', ex:'Shoes are a big category.', exm:'신발은 큰 카테고리예요.'},
+    {g:'상품', w:'season', ko:'시즌', m:'계절, 패션 시즌', ex:'This season, black is popular.', exm:'이번 시즌엔 검은색이 인기예요.'},
+    {g:'상품', w:'trend', ko:'트렌드', m:'유행, 흐름', ex:'Wide pants are a trend.', exm:'와이드 팬츠가 유행이에요.'},
+    {g:'상품', w:'style', ko:'스타일', m:'스타일, 모양', ex:'I like your style.', exm:'네 스타일 좋다.'},
+    {g:'상품', w:'outfit', ko:'아웃핏', m:'한 벌 옷차림, 코디', ex:'Nice outfit!', exm:'코디 멋지다!'},
+    {g:'상품', w:'lookbook', ko:'룩북', m:'스타일 사진 모음', ex:'Check the new lookbook.', exm:'새 룩북을 확인해 봐요.'},
+    {g:'상품', w:'size', ko:'사이즈', m:'크기, 치수', ex:'What is your size?', exm:'사이즈가 어떻게 돼요?'},
+    {g:'상품', w:'color', ko:'컬러', m:'색깔', ex:'This color sells well.', exm:'이 색이 잘 팔려요.'},
+    {g:'상품', w:'limited', ko:'리미티드', m:'한정된 (한정판)', ex:'It is a limited edition.', exm:'한정판이에요.'},
+    {g:'판매·가격', w:'price', ko:'프라이스', m:'가격', ex:'The price is 39,000 won.', exm:'가격은 39,000원이에요.'},
+    {g:'판매·가격', w:'sale', ko:'세일', m:'할인 판매', o:'sale(세일)과 sales(매출)는 s 하나 차이예요', ex:'The sale starts today.', exm:'세일이 오늘 시작해요.'},
+    {g:'판매·가격', w:'discount', ko:'디스카운트', m:'할인', ex:'You get a 20% discount.', exm:'20% 할인을 받아요.'},
+    {g:'판매·가격', w:'stock', ko:'스탁 (스톡)', m:'재고 (가게에 남은 물건)', ex:'We have no stock.', exm:'재고가 없어요.'},
+    {g:'판매·가격', w:'inventory', ko:'인벤토리', m:'재고 목록, 재고 관리', ex:'Check the inventory every week.', exm:'매주 재고를 확인해요.'},
+    {g:'판매·가격', w:'sold out', ko:'솔드 아웃', m:'품절', ex:'Size M is sold out.', exm:'M 사이즈는 품절이에요.'},
+    {g:'판매·가격', w:'sales', ko:'세일즈', m:'매출, 판매량', ex:'Sales went up 10%.', exm:'매출이 10% 올랐어요.'},
+    {g:'판매·가격', w:'margin', ko:'마진', m:'이윤 (판매가 − 원가)', ex:'The margin is low.', exm:'마진이 낮아요.'},
+    {g:'판매·가격', w:'profit', ko:'프라핏', m:'이익, 순수하게 남는 돈', ex:'We made a profit.', exm:'이익을 냈어요.'},
+    {g:'판매·가격', w:'cost', ko:'코스트', m:'비용, 원가', ex:'The cost is 10,000 won.', exm:'원가는 10,000원이에요.'},
+    {g:'주문·고객', w:'order', ko:'오더', m:'주문', ex:'Your order is ready.', exm:'주문이 준비됐어요.'},
+    {g:'주문·고객', w:'delivery', ko:'딜리버리', m:'배송', ex:'Delivery takes two days.', exm:'배송은 이틀 걸려요.'},
+    {g:'주문·고객', w:'return', ko:'리턴', m:'반품', ex:'Free return in 7 days.', exm:'7일 안에 무료 반품.'},
+    {g:'주문·고객', w:'review', ko:'리뷰', m:'후기', ex:'Read the reviews first.', exm:'후기부터 읽어 봐요.'},
+    {g:'주문·고객', w:'ranking', ko:'랭킹', m:'순위', ex:'It is No.1 in the ranking.', exm:'랭킹 1위예요.'},
+    {g:'주문·고객', w:'customer', ko:'커스터머', m:'고객', ex:'Customers love it.', exm:'고객들이 아주 좋아해요.'},
+    {g:'주문·고객', w:'target', ko:'타깃', m:'목표 고객, 목표', ex:'Our target is people in their 20s.', exm:'우리 목표 고객은 20대예요.'},
+    {g:'일·성과', w:'merchandiser', ko:'머천다이저', m:'MD (상품 기획·관리 담당자)', o:'MD는 merchandiser를 줄인 말이에요', alt:['md'], ex:'The MD picks the items.', exm:'MD가 상품을 골라요.'},
+    {g:'일·성과', w:'campaign', ko:'캠페인', m:'홍보 활동 (묶음)', o:'g는 소리가 안 나요: 캠페인', ex:'The new campaign starts in May.', exm:'새 캠페인이 5월에 시작해요.'},
+    {g:'일·성과', w:'launch', ko:'런치 (런칭)', m:'출시하다, 선보이다', ex:'We launch the new shoes today.', exm:'오늘 새 신발을 출시해요.'},
+    {g:'일·성과', w:'collaboration', ko:'컬래버레이션', m:'협업 (콜라보)', ex:'It is a collaboration with an artist.', exm:'아티스트와의 협업이에요.'},
+    {g:'일·성과', w:'growth', ko:'그로스', m:'성장', ex:'The growth is fast.', exm:'성장이 빨라요.'},
+    {g:'일·성과', w:'data', ko:'데이터', m:'데이터, 자료', ex:'Look at the data.', exm:'데이터를 봐요.'},
+    {g:'일·성과', w:'insight', ko:'인사이트', m:'통찰, 숨은 의미 발견', ex:'The data gives us an insight.', exm:'데이터가 우리에게 인사이트를 줘요.'},
+    {g:'일·성과', w:'conversion', ko:'컨버전', m:'전환 (구경하다가 구매로)', ex:'The conversion rate is 3%.', exm:'구매 전환율이 3%예요.'}
+  ],
+  reads:[
+    {x:'This season, wide pants are a big trend. Many customers buy them. Some sizes are sold out.', k:'이번 시즌엔 와이드 팬츠가 큰 유행이에요. 많은 고객이 그걸 사요. 몇몇 사이즈는 품절이에요.'},
+    {x:'The winter sale starts on Friday. Many items are 30% off. Check your size before you order.', k:'겨울 세일이 금요일에 시작해요. 많은 상품이 30% 할인이에요. 주문하기 전에 사이즈를 확인하세요.', n:'30% off = 30% 할인'},
+    {x:'Our MD checks the sales data every morning. The new jacket is in the top ten ranking. We need more stock.', k:'우리 MD는 매일 아침 매출 데이터를 확인해요. 새 재킷이 랭킹 10위 안에 있어요. 재고가 더 필요해요.'},
+    {x:'We will launch a collaboration with a young brand. It is a limited item. The target is customers in their twenties.', k:'젊은 브랜드와 협업 상품을 출시할 거예요. 한정 상품이에요. 목표 고객은 20대예요.'},
+    {x:'Good reviews help sales. A low price is not everything. The margin is important too.', k:'좋은 후기는 매출에 도움이 돼요. 싼 가격이 전부는 아니에요. 마진도 중요해요.'},
+    {x:'The new lookbook has ten outfits. The campaign starts next week. We will look at the data and find an insight.', k:'새 룩북에는 코디 10개가 있어요. 캠페인은 다음 주에 시작해요. 데이터를 보고 인사이트를 찾을 거예요.'}
+  ]
+}
+};
+
+let CS = cLoad();
+const CR = {view:null, read:null, trans:false, list:false, run:null};
+
+function cLoad() {
+  try {
+    const o = JSON.parse(lsGet(CKEY) || 'null');
+    if (o && typeof o === 'object') return {cards:o.cards && typeof o.cards === 'object' ? o.cards : {}, peek:o.peek || {}};
+  } catch {}
+  return {cards:{}, peek:{}};
+}
+function cSave() { lsSet(CKEY, JSON.stringify(CS)); }
+const cId = (d, k) => d + ':' + k;
+const cCard = (d, k) => CS.cards[cId(d, k)];
+const cWord = (d, k) => CAREER[d].words.find(w => w.w === k);
+const cSay = w => w.say || w.w.toLowerCase();
+const cNorm = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+const cCur = () => (CR.run && CR.run.i < CR.run.steps.length ? CR.run.steps[CR.run.i] : null);
+function basicsDone() { return S.unlocked >= 6; }   // 5단계까지 마치면 6단계가 열려요
+function deckOpen(d) { return !CAREER[d].gate || basicsDone() || !!CS.peek[d]; }
+function deckStats(d) {
+  const t = now(), ws = CAREER[d].words;
+  let seen = 0, known = 0, dueN = 0;
+  ws.forEach(w => { const c = cCard(d, w.w); if (c) { seen++; if (c.box >= 2) known++; if (c.due <= t) dueN++; } });
+  return {total:ws.length, seen, known, due:dueN, fresh:ws.length - seen};
+}
+function careerDueTotal() { return CDECKS.filter(deckOpen).reduce((a, d) => a + deckStats(d).due, 0); }
+
+// ----- 퀴즈 만들기 -----
+function cQuestion(d, w, t) {
+  if (t === 'spell') return {t, d, k:w.w, typed:'', hint:0, done:false, ok:null};
+  const pool = CAREER[d].words.filter(x => x.w !== w.w && x.m !== w.m);
+  const same = shuffle(pool.filter(x => x.g === w.g)), rest = shuffle(pool.filter(x => x.g !== w.g));
+  const others = [...same, ...rest].slice(0, 3);
+  return {t, d, k:w.w, opts:shuffle([w, ...others]).map(x => x.w), sel:null, done:false, ok:null};
+}
+function cBuildRun(d) {
+  const t = now(), ws = CAREER[d].words;
+  const dueW = ws.filter(w => { const c = cCard(d, w.w); return c && c.due <= t; })
+                 .sort((a, b) => cCard(d, a.w).due - cCard(d, b.w).due);
+  const newW = ws.filter(w => !cCard(d, w.w));
+  const pick = dueW.slice(0, 8);
+  pick.push(...newW.slice(0, Math.min(5, 8 - pick.length)));
+  if (pick.length < 4) {   // 복습할 것도 새 단어도 없으면 아는 단어로 미리 연습 (복습 날짜는 그대로)
+    pick.push(...shuffle(ws.filter(w => !pick.includes(w))).slice(0, 8 - pick.length));
+  }
+  const steps = [];
+  shuffle(pick).forEach(w => {
+    const c = cCard(d, w.w);
+    if (!c) { steps.push({t:'card', d, k:w.w}); steps.push(cQuestion(d, w, 'meaning')); return; }
+    const qt = c.box <= 1 ? (Math.random() < .5 ? 'meaning' : 'word') : (Math.random() < .7 ? 'spell' : 'word');
+    steps.push(cQuestion(d, w, qt));
+  });
+  return {d, steps, i:0, ok:0, n:0, retried:{}};
+}
+function cAnswer(ok, helped=false) {
+  const r = CR.run, st = cCur(); if (!st || st.done) return;
+  st.done = true; st.ok = ok;
+  const w = cWord(st.d, st.k), id = cId(st.d, st.k), t = now(), key = st.k + '|' + st.t;
+  if (!r.retried[key]) { r.n++; if (ok) r.ok++; }
+  const c = CS.cards[id];
+  if (!c) CS.cards[id] = ok && !helped ? {box:1, due:t + CINT[1], ok:1, no:0} : {box:0, due:t + 10*MIN, ok:ok?1:0, no:ok?0:1};
+  else if (ok) { c.ok++; if (!helped && c.due <= t) { c.box = Math.min(4, c.box + 1); c.due = t + CINT[c.box]; } }
+  else { c.no++; c.box = 0; c.due = t + 10*MIN; }
+  if (!ok && !r.retried[key]) { r.retried[key] = true; r.steps.push(cQuestion(st.d, w, st.t)); }
+  try { touchActivity('career:' + id); save(); } catch {}
+  cSave();
+  if (ttsUsable()) speak(cSay(w), 0.8);
+}
+
+// ----- 화면 -----
+function cSayRow(text) {
+  return `<div class="audio"><button class="btn" data-say="${esc(text)}" data-rate="0.65">🔊 천천히</button><button class="btn" data-say="${esc(text)}" data-rate="1">🔊 보통</button></div>`;
+}
+function cExample(d, w) {
+  if (!w.ex) return '';
+  return d === 'fashion'
+    ? `<div class="corigin"><span lang="en"><b>${esc(w.ex)}</b></span><br>${esc(w.exm)}</div>`
+    : `<div class="code" lang="en">${esc(w.ex)}</div><p class="hint">→ ${esc(w.exm)}</p>`;
+}
+function cBox(c) { return !c ? '' : c.box >= 4 ? '★ 오래 기억' : c.box >= 2 ? '✓ 외움' : '연습 중'; }
+
+function careerView() {
+  if (CR.view && CR.read !== null) return cReadView(CR.view);
+  if (CR.view) return cDeckView(CR.view);
+  const bd = basicsDone();
+  return `
+  <div class="intro">
+    <div class="eyebrow">지훈 맞춤 · 패션 회사 가는 길</div>
+    <h1>내 진로 단어</h1>
+    <p>${bd ? '기초 파닉스를 마쳤어요. 이제 일에서 쓰는 영어로 넓혀가요.'
+            : '기본은 파닉스(1~5단계)예요. 컴활 함수만 지금 시험 공부에 바로 필요해서 먼저 열어뒀어요. SQL과 패션 단어는 5단계를 마치면 열려요.'}</p>
+  </div>
+  <div class="stack">
+    ${CDECKS.map(d => {
+      const deck = CAREER[d], s = deckStats(d), open = deckOpen(d);
+      return `
+      <button class="course ${open?'':'locked'}" data-cact="deck" data-d="${d}">
+        <span class="badge">${open ? deck.icon : '🔒'}</span>
+        <span class="grow"><strong>${esc(deck.title)}</strong>
+          <small>${open ? `${s.known} / ${s.total}개 외움${s.due ? ` · 복습 ${s.due}개` : ''}` : '파닉스 5단계를 마치면 열려요'}</small>
+          ${progress(s.known, s.total)}</span>
+        <span aria-hidden="true">›</span>
+      </button>`;
+    }).join('')}
+  </div>
+  <p class="note">하루 추천 순서: 파닉스 레슨 → 복습 → 진로 단어 퀴즈 1번 (약 5분).<br>진로 단어 기록은 이 기기에 따로 저장돼요.</p>`;
+}
+
+function cDeckView(d) {
+  const deck = CAREER[d], s = deckStats(d);
+  const back = `<div class="back"><button class="icon-btn" data-cact="home" aria-label="진로 단어 목록으로">←</button><h2>${esc(deck.title)}</h2></div>`;
+  if (!deckOpen(d)) return `${back}
+    <div class="card study" style="min-height:0">
+      <span class="emoji" aria-hidden="true">🔒</span>
+      <h2>파닉스 5단계를 마치면 열려요</h2>
+      <p class="hint">${d === 'sql' ? 'SQL 명령어' : '패션 단어'}는 길고 여러 소리 규칙이 섞여 있어요. 글자-소리 규칙을 먼저 익히면 처음 보는 단어도 훨씬 쉽게 읽혀요. 지금은 파닉스랑 컴활 함수에 집중해요.</p>
+    </div>
+    ${primary('파닉스 학습하러 가기 →', 'start-learning')}
+    <button class="btn text" data-cact="peek">그래도 미리 열어보기</button>`;
+  const groups = [...new Set(deck.words.map(w => w.g))];
+  return `${back}
+  <div class="eyebrow">내 진로 단어</div>
+  <h1>${esc(deck.title)}</h1>
+  <p class="muted" style="margin-top:12px">${esc(deck.why)}</p>
+  <div class="card" style="margin-top:16px">
+    <div class="cstat"><span>외운 단어</span><b>${s.known} / ${s.total}</b></div>
+    ${progress(s.known, s.total)}
+    <p class="hint" style="margin-top:10px">오늘 복습 ${s.due}개 · 아직 안 본 단어 ${s.fresh}개</p>
+  </div>
+  <div style="margin-top:16px">
+    <button class="btn primary" data-cact="start">${s.due ? `복습 ${Math.min(8, s.due)}개${s.due < 8 && s.fresh ? ' + 새 단어' : ''} 시작 →` : s.fresh ? '새 단어 배우기 →' : '미리 연습하기 →'}</button>
+    <button class="btn" data-cact="read">${esc(deck.readTitle)} <span class="small">${deck.reads.length}개</span></button>
+    <button class="btn text" data-cact="list">${CR.list ? '단어장 접기' : `단어장 보기 (${s.total}개)`}</button>
+  </div>
+  ${CR.list ? groups.map(g => `
+    <div class="cgroup">${esc(g)}</div>
+    <div class="cword-list">${deck.words.filter(w => w.g === g).map(w => {
+      const c = cCard(d, w.w);
+      return `<button class="cword" data-say="${esc(cSay(w))}" data-rate="0.75" aria-label="${esc(w.w)} 듣기">
+        <span class="grow"><b lang="en">${esc(w.w)}</b><small>${esc(w.ko)}</small><span>${esc(w.m)}</span></span>
+        <span class="lv">${cBox(c) || '🔊'}</span></button>`;
+    }).join('')}</div>`).join('') : ''}
+  <p class="note">처음 보는 단어는 카드로 먼저 보여주고 바로 문제를 내요.<br>맞히면 내일 → 3일 → 7일 → 14일 뒤에 다시 나오고, 틀리면 10분 뒤부터 다시 나와요.<br>철자 쓰기는 대문자·소문자, 띄어쓰기, 점(.)은 신경 쓰지 않아도 돼요.</p>`;
+}
+
+function cTokens(d, text) {
+  const found = [], all = new Set(CAREER[d].words.map(w => w.w.toLowerCase()));
+  CAREER[d].words.forEach(w => {
+    const keys = [w.w, ...(w.alt || [])];
+    let pos = -1;
+    keys.forEach(k => {
+      const e = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
+      const re = d === 'excel' ? new RegExp('(^|[^A-Z.])' + e + '\\(')
+               : d === 'sql' ? new RegExp('\\b' + e + '\\b')
+               : new RegExp('\\b' + e + (all.has(k.toLowerCase() + 's') ? '' : '(s|es)?') + '\\b', 'i');
+      const m = (d === 'fashion' ? text : text.toUpperCase()).match(re);
+      if (m && (pos < 0 || m.index < pos)) pos = m.index;
+    });
+    if (pos >= 0) found.push({w, pos});
+  });
+  return found.sort((a, b) => a.pos - b.pos).map(f => f.w);
+}
+
+function cReadView(d) {
+  const deck = CAREER[d], i = Math.max(0, Math.min(CR.read, deck.reads.length - 1)), it = deck.reads[i];
+  const code = d !== 'fashion', found = cTokens(d, it.x);
+  return `
+  <div class="back"><button class="icon-btn" data-cact="deck" data-d="${d}" aria-label="${esc(deck.title)}로 돌아가기">←</button><h2>${esc(deck.readTitle)} · ${i+1} / ${deck.reads.length}</h2></div>
+  ${progress(i + 1, deck.reads.length)}
+  <div class="card study" style="min-height:0">
+    ${code ? `<div class="code" lang="en">${esc(it.x)}</div>` : `<p class="passage-en" lang="en">${esc(it.x)}</p>${cSayRow(it.x)}`}
+    <p class="hint">${code ? '아는 단어부터 찾아서, 무슨 일을 하는 식인지 먼저 짐작해 보세요.' : '소리 내서 읽어 보고, 아는 단어로 뜻을 짐작해 보세요.'}</p>
+    ${found.length ? `<div class="chips">${found.map(w => `<button class="chip" data-say="${esc(cSay(w))}" data-rate="0.8"><span lang="en">${esc(w.w)}</span> = ${esc(w.m)}</button>`).join('')}</div>` : ''}
+    ${CR.trans
+      ? `<div class="feedback" style="width:100%;text-align:left;margin:4px 0 0"><strong>해석</strong><p>${esc(it.k)}</p>${it.n ? `<p>💡 ${esc(it.n)}</p>` : ''}</div>`
+      : `<button class="btn secondary" data-cact="trans">해석 보기</button>`}
+  </div>
+  <div class="row2">
+    ${i > 0 ? `<button class="btn" data-cact="rprev">← 이전</button>` : ''}
+    ${i < deck.reads.length - 1 ? `<button class="btn primary" data-cact="rnext">다음 →</button>` : `<button class="btn primary" data-cact="deck" data-d="${d}">다 읽었어요</button>`}
+  </div>`;
+}
+
+function careerRunView() {
+  const r = CR.run;
+  if (!r) { page = 'career'; return careerView(); }
+  if (r.i >= r.steps.length) return cFinishView();
+  const st = r.steps[r.i], w = cWord(st.d, st.k), deck = CAREER[st.d];
+  const top = `
+    <div class="flow-top"><button class="icon-btn" data-cact="quit" aria-label="그만하기">✕</button>${progress(r.i, r.steps.length)}</div>
+    <div class="flow-meta"><span>${esc(deck.title)}</span><span>${r.i + 1} / ${r.steps.length}</span></div>`;
+  if (st.t === 'card') return `${top}
+    <div class="card study">
+      <span class="tag">새 단어</span>
+      <div class="cbig" lang="en">${esc(w.w)}</div>
+      <p class="meaning">${esc(w.m)}</p>
+      <p class="hint">읽는 법: ${esc(w.ko)}</p>
+      ${cSayRow(cSay(w))}
+      ${w.o ? `<div class="corigin">💡 ${esc(w.o)}</div>` : ''}
+      ${cExample(st.d, w)}
+    </div>
+    <button class="btn primary" data-cact="next">기억했어요, 문제 풀기 →</button>`;
+
+  let prompt, body;
+  if (st.t === 'meaning') {
+    prompt = `<p class="hint">이 단어의 뜻은?</p><div class="cbig" lang="en">${esc(w.w)}</div>
+      <button class="listen" data-say="${esc(cSay(w))}" data-rate="0.75">🔊 듣기</button>`;
+  } else if (st.t === 'word') {
+    prompt = `<p class="hint">이 뜻에 맞는 단어는?</p><p class="meaning">${esc(w.m)}</p>`;
+  } else {
+    const shown = [...w.w].map((ch, idx) => idx < st.hint || !/[A-Za-z]/.test(ch) ? ch : '_').join('');
+    prompt = `<p class="hint">뜻과 소리를 보고 철자를 써 보세요</p><p class="meaning">${esc(w.m)}</p>
+      <p class="hint">읽는 법: ${esc(w.ko)}</p>
+      <button class="listen" data-say="${esc(cSay(w))}" data-rate="0.7">🔊 듣기</button>
+      ${st.hint ? `<p class="cmask" lang="en">${esc(shown)}</p>` : ''}`;
+  }
+  if (st.t === 'spell') {
+    body = `
+      <label class="small" for="ctyped">영어로 써 보세요</label>
+      <input id="ctyped" class="typed" type="text" inputmode="text" autocapitalize="none" autocomplete="off"
+             autocorrect="off" spellcheck="false" maxlength="${w.w.length + 6}" value="${esc(st.typed)}" ${st.done ? 'disabled' : ''}>
+      ${st.done ? '' : `
+        <button class="btn primary" style="margin-top:14px" data-cact="check" ${st.typed.trim() ? '' : 'disabled'}>확인하기</button>
+        <div class="row2"><button class="btn" data-cact="hint" ${st.hint >= w.w.length - 1 ? 'disabled' : ''}>한 글자 힌트</button><button class="btn" data-cact="giveup">모르겠어요</button></div>`}`;
+  } else {
+    body = `<div class="options" role="group" aria-label="보기">${st.opts.map((k, i) => {
+      const o = cWord(st.d, k), correct = st.done && k === st.k, wrong = st.done && st.sel === i && k !== st.k;
+      const label = st.t === 'meaning' ? o.m : o.w;
+      return `<button class="choice ${st.sel === i ? 'selected' : ''} ${correct ? 'correct' : ''} ${wrong ? 'incorrect' : ''}" data-cact="pick" data-i="${i}" ${st.done ? 'disabled' : ''}>
+        <span class="bubble">${correct ? '✓' : i + 1}</span><span class="${st.t === 'word' ? 'word-choice' : ''}" ${st.t === 'word' ? 'lang="en"' : ''}>${esc(label)}</span></button>`;
+    }).join('')}</div>`;
+  }
+  const fb = st.done ? `
+    <div class="feedback ${st.ok ? '' : 'wrong'}">
+      <strong>${st.ok ? (st.hint ? '맞았어요! (힌트 사용 → 조금 뒤에 다시 나와요)' : '맞았어요!') : '괜찮아요. 조금 뒤에 다시 나와요.'}</strong>
+      <p lang="en" style="font-size:22px;font-weight:800;margin-top:6px">${esc(w.w)} <span class="small">${esc(w.ko)}</span></p>
+      <p>${esc(w.m)}</p>${w.o ? `<p>💡 ${esc(w.o)}</p>` : ''}
+    </div>
+    <button class="btn primary" data-cact="next">다음으로 →</button>` : '';
+  return `${top}<div class="card study" style="min-height:0">${prompt}</div>${body}${fb}`;
+}
+
+function cFinishView() {
+  const r = CR.run, s = deckStats(r.d);
+  return `
+  <div class="celebration">
+    <span class="medal" aria-hidden="true">${r.n && r.ok / r.n >= .8 ? '🏅' : '🌿'}</span>
+    <div class="eyebrow">${esc(CAREER[r.d].title)}</div>
+    <h1>${r.ok} / ${r.n} 맞혔어요</h1>
+    <p>외운 단어 ${s.known} / ${s.total}개<br>틀린 단어는 10분 뒤부터 복습에 다시 나와요.</p>
+    <div class="pills"><span class="pill">🔥 ${streakNow()}일 연속</span><span class="pill">오늘 ${S.daily.words.length}개 연습</span></div>
+    <button class="btn primary" data-cact="again">한 번 더 하기</button>
+    <button class="btn" data-cact="deck" data-d="${r.d}">${esc(CAREER[r.d].title)}로 돌아가기</button>
+  </div>`;
+}
+
+function cCheckSpell() {
+  const st = cCur(); if (!st || st.done || st.t !== 'spell' || !st.typed.trim()) return;
+  const w = cWord(st.d, st.k);
+  cAnswer(cNorm(st.typed) === cNorm(w.w), st.hint > 0);
+  render();
+}
+
+function onCareer(a, el) {
+  const st = cCur();
+  switch (a) {
+    case 'home': CR.view = null; CR.read = null; stopSpeech(); render(true); return;
+    case 'deck': CR.view = el.dataset.d; CR.read = null; CR.trans = false; CR.run = null; page = 'career'; stopSpeech(); render(true); return;
+    case 'peek': CS.peek[CR.view] = true; cSave(); render(true); return;
+    case 'list': CR.list = !CR.list; render(); return;
+    case 'start': CR.run = cBuildRun(CR.view); page = 'crun'; render(true); return;
+    case 'again': CR.run = cBuildRun(CR.run.d); page = 'crun'; render(true); return;
+    case 'quit': if (CR.run) CR.view = CR.run.d; CR.run = null; page = 'career'; stopSpeech(); render(true); return;
+    case 'next': {
+      if (!CR.run) return;
+      stopSpeech();
+      CR.run.i++;
+      if (CR.run.i >= CR.run.steps.length && CR.run.n && CR.run.ok / CR.run.n >= .8) celebrate();
+      render(true);
+      if (cCur()?.t === 'spell') setTimeout(() => $('#ctyped')?.focus(), 50);
+      return;
+    }
+    case 'pick': {
+      if (!st || st.done) return;
+      st.sel = +el.dataset.i;
+      cAnswer(st.opts[st.sel] === st.k);
+      render();
+      return;
+    }
+    case 'check': return cCheckSpell();
+    case 'hint': if (st && !st.done) { st.hint++; render(); setTimeout(() => $('#ctyped')?.focus(), 50); } return;
+    case 'giveup': if (st && !st.done) { st.typed = st.k; cAnswer(false); render(); } return;
+    case 'read': CR.read = 0; CR.trans = false; render(true); return;
+    case 'rnext': CR.read++; CR.trans = false; stopSpeech(); render(true); return;
+    case 'rprev': CR.read = Math.max(0, CR.read - 1); CR.trans = false; stopSpeech(); render(true); return;
+    case 'trans': CR.trans = true; render(); return;
+  }
+}
+
 // ===== 시작 =====
 (function boot() {
   S = loadState();
@@ -3194,7 +3738,7 @@ function finishView() {
   document.addEventListener('keydown', onKey);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { stopSpeech(); passTok++; save(); }
-    else if (['home','review','records','courses'].includes(page)) render();
+    else if (['home','review','records','courses','career'].includes(page)) render();
   });
   window.addEventListener('pagehide', () => { stopSpeech(); try { save(); } catch {} });
   setInterval(() => { if (!document.hidden && ['home','review'].includes(page)) render(); }, 30000);
@@ -3204,9 +3748,5 @@ function finishView() {
 </script>
 </body>
 </html>
-<!-- Vercel 배포 (자동 배포는 하지 않았어요)
-1) 이 파일을 프로젝트의 src/index.html 로 교체해요 (파일 이름 그대로).
-2) 터미널에서 프로젝트 폴더로 가서 `vercel --prod` 를 실행해요. (또는 Git 연결 시 push)
-3) 배포 후 휴대폰에서 새로고침해 기존 기록이 그대로인지 확인해요. 기록은 이 기기 브라우저에 저장돼 있어요.
-4) 문제가 생기면 Vercel 대시보드에서 이전 배포로 Rollback 할 수 있어요.
--->
+<!-- 배포: GitHub Pages (main 브랜치 루트의 index.html). push하면 1~2분 뒤 https://korean222-alt.github.io/english/ 에 반영돼요.
+기록은 브라우저(localStorage)에 저장돼요: 파닉스 = soributeo-v2, 진로 단어 = soributeo-career-v1 -->
