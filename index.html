@@ -444,6 +444,14 @@ label.small { display:block; margin-bottom:8px }
 .pcheck { width:28px; height:28px; border-radius:50%; border:2px solid #cfe1d3; display:grid; place-items:center; font-weight:800; color:#fff; flex:0 0 auto }
 .plan-row.done .pcheck { background:var(--green); border-color:var(--green) }
 .plan-row.done .grow b { text-decoration:line-through; color:var(--muted) }
+
+/* ===== 단계별 문장 읽기 ===== */
+.wline { display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline; gap:6px 4px; margin:4px 0 2px }
+.wtok { font-size:28px; font-weight:800; padding:4px 8px; min-height:48px; border-radius:12px; background:#fff; border:1px solid var(--line); color:var(--ink) }
+.wtok.sw { border-bottom:3px dotted #9bb8a8 }
+.wtok .hl { color:#b55a1c; background:#fdebd5; border-radius:5px; padding:0 1px }
+.wtok .hl.sil { color:#b3b9b2; background:none }
+.wp { font-size:28px; font-weight:800 }
 </style>
 </head>
 <body>
@@ -2831,6 +2839,11 @@ function onAction(a, el) {
     }
     case 'short-toggle': S.pref.short = !S.pref.short; persist(); refresh(); return;
     case 'auto-toggle': S.pref = S.pref || {}; S.pref.auto = !cAutoOn(); persist(); refresh(); toast(cAutoOn() ? '새 단어와 듣기 문제에서 소리를 자동으로 들려줘요.' : '자동 듣기를 껐어요. 🔊 버튼을 눌러서 들을 수 있어요.'); return;
+    case 'decode': return openDecode(+el.dataset.lv);
+    case 'decode-next': CR.di++; CR.dtrans = false; stopSpeech(); render(true); return;
+    case 'decode-prev': CR.di = Math.max(0, CR.di - 1); CR.dtrans = false; stopSpeech(); render(true); return;
+    case 'decode-trans': CR.dtrans = true; render(); return;
+    case 'decode-back': courseLevel = CR.dlv; chapterOpen = false; page = 'courses'; stopSpeech(); render(true); return;
     case 'sight': case 'adsp': CR.view = a; CR.read = null; CR.list = false; CR.run = null; page = 'career'; stopSpeech(); render(true); return;
     case 'next-test': return nextTest();
   }
@@ -2953,7 +2966,7 @@ function chrome() {
 function render(focus=false) {
   chrome();
   const views = {home:homeView, courses:coursesView, review:reviewView, records:recordsView,
-    run:runView, test:testView, result:resultView, finish:finishView, career:careerView, crun:careerRunView, rules:rulesView};
+    run:runView, test:testView, result:resultView, finish:finishView, career:careerView, crun:careerRunView, rules:rulesView, decode:decodeView};
   let html;
   try { html = (views[page] || homeView)(); }
   catch (err) { console.error(err); html = `<div class="card"><h2>화면을 그리지 못했어요</h2><p class="hint">홈으로 돌아가면 기록은 그대로예요.</p></div>${primary('홈으로','home')}`; page = 'home'; }
@@ -3023,8 +3036,8 @@ function homeView() {
     <span class="small">${rec ? '추천' : '5단계 이후 추천'}</span>
   </button>
   <button class="btn" data-action="career">
-    <span>💼 단어장</span>
-    <span class="small">${careerDueTotal() ? `복습 ${careerDueTotal()}개` : 'ADsP · 컴활 · SQL · 패션'}</span>
+    <span>💼 자격증·진로 단어장</span>
+    <span class="small">ADsP · 컴활 · SQL · 패션</span>
   </button>
   <button class="btn" data-action="start-test">
     ${S.test ? '진행 중인 진단 이어하기' : '내 영어 실력 알아보기'}<span class="small">약 3분</span>
@@ -3099,6 +3112,7 @@ function coursesView() {
         </button>`;
       }).join('')}
     </div>
+    ${DECODE[l] ? `<button class="btn" data-action="decode" data-lv="${l}" style="margin-top:12px"><span>📖 이 단계 문장 읽기</span><span class="small">배운 소리로 된 문장 ${DECODE[l].length}개</span></button>` : ''}
     <p class="note">한글은 발음의 보조 힌트예요. 정확한 소리는 입 모양과 영어 음성을 함께 확인해요.</p>`;
   }
   return `
@@ -3124,11 +3138,6 @@ function coursesView() {
       <span class="grow"><strong>실전 챕터</strong><small>처음 보는 단어부터 짧은 글까지 · ${S.ch.done.length}/10회${chapterRecommended() ? ' · 추천' : ''}</small>${progress(S.ch.done.length, 10)}</span>
       <span aria-hidden="true">›</span>
     </button>
-    <button class="course" data-action="adsp">
-      <span class="badge">📝</span>
-      <span class="grow"><strong>ADsP 용어</strong><small>시험에 나오는 영어 용어·약어 · 공식 외우기 · ${deckStats('adsp').known}/${deckStats('adsp').total} 외움</small>${progress(deckStats('adsp').known, deckStats('adsp').total)}</span>
-      <span aria-hidden="true">›</span>
-    </button>
     <button class="course" data-action="sight">
       <span class="badge">📌</span>
       <span class="grow"><strong>자주 나오는 단어 100</strong><small>영어 글에 가장 자주 나오는 단어 · ${deckStats('sight').known}/100 외움</small>${progress(deckStats('sight').known, 100)}</span>
@@ -3136,7 +3145,7 @@ function coursesView() {
     </button>
     <button class="course" data-action="career">
       <span class="badge">💼</span>
-      <span class="grow"><strong>내 진로 단어</strong><small>컴활 함수 · SQL · 패션/커머스 영어</small></span>
+      <span class="grow"><strong>자격증·진로 단어장</strong><small>ADsP · 컴활 함수 · SQL · 패션 (따로 찾아볼 때)</small></span>
       <span aria-hidden="true">›</span>
     </button>
     <button class="course" data-action="rules">
@@ -3305,7 +3314,7 @@ function finishView() {
     <div class="pills"><span class="pill">🔥 ${streakNow()}일 연속</span><span class="pill">오늘 ${S.daily.words.length}개 연습</span></div>
     ${f.levelDone && f.lv < MAXLV ? '<p>다음 단계가 열렸어요. 차근차근 계속 가요.</p>' : ''}
     ${(f.extra || []).map(t => `<p>${esc(t)}</p>`).join('')}
-    ${primary('오늘의 홈으로','home')}
+    ${f.kind === 'lesson' && DECODE[f.lv] ? primary('📖 배운 소리로 문장 읽기', 'decode', `data-lv="${f.lv}"`) + '<button class="btn" data-action="home">오늘의 홈으로</button>' : primary('오늘의 홈으로','home')}
     <button class="btn" data-action="courses">학습 코스 보기</button>
   </div>`;
 }
@@ -3768,7 +3777,7 @@ fashion: {
 };
 
 let CS = cLoad();
-const CR = {view:null, read:null, trans:false, list:false, run:null, hw:'', hres:null};
+const CR = {view:null, read:null, trans:false, list:false, run:null, hw:'', hres:null, dlv:2, di:0, dtrans:false};
 
 function cLoad() {
   try {
@@ -3875,15 +3884,13 @@ function careerView() {
     <div class="eyebrow">지훈 맞춤 단어장</div>
     <h1>단어장</h1>
     <p>${bd ? '기초 파닉스를 마쳤어요. 이제 일에서 쓰는 영어로 넓혀가요.'
-            : '순서: 파닉스 레슨(1~5단계) + 자주 나오는 단어가 기본이에요. ADsP 용어와 컴활 함수는 시험 공부에 바로 필요해서 열어뒀고, SQL과 패션 단어는 5단계를 마치면 열려요.'}</p>
+            : '기본은 파닉스 레슨(1~5단계)과 자주 나오는 단어예요. ADsP 용어와 컴활 함수는 시험 교재에 나오는 영어가 막힐 때 찾아보라고 열어뒀고, SQL과 패션 단어는 5단계를 마치면 열려요.'}</p>
   </div>
-  <div class="cgroup">시험 준비</div>
-  <div class="stack">${card('adsp')}</div>
   <div class="cgroup">읽기 필수</div>
   <div class="stack">${card('sight')}</div>
-  <div class="cgroup">내 진로</div>
-  <div class="stack">${['excel','sql','fashion'].map(card).join('')}</div>
-  <p class="note">하루 추천: 파닉스 레슨 1개 → 복습 → 자주 나오는 단어 퀴즈 1번 (약 5분).<br>단어장 기록은 이 기기에 따로 저장돼요.</p>`;
+  <div class="cgroup">자격증·진로 (따로 찾아볼 때)</div>
+  <div class="stack">${['adsp','excel','sql','fashion'].map(card).join('')}</div>
+  <p class="note">이 앱의 중심은 파닉스예요. 하루 추천: 파닉스 레슨 1개 → 복습 → 자주 나오는 단어 (약 20분).<br>자격증·진로 단어장은 교재 공부하다 영어 용어가 막힐 때 찾아봐요.</p>`;
 }
 
 function cDeckView(d) {
@@ -3899,7 +3906,7 @@ function cDeckView(d) {
     <button class="btn text" data-cact="peek">그래도 미리 열어보기</button>`;
   const groups = [...new Set(deck.words.map(w => w.g))];
   return `${back}
-  <div class="eyebrow">${d === 'adsp' ? '시험 준비' : d === 'sight' ? '읽기 필수' : '내 진로 단어'}</div>
+  <div class="eyebrow">${d === 'sight' ? '읽기 필수' : '자격증·진로 단어장'}</div>
   <h1>${esc(deck.title)}</h1>
   <p class="muted" style="margin-top:12px">${esc(deck.why)}</p>
   <div class="card" style="margin-top:16px">
@@ -4275,8 +4282,7 @@ function todayPlan() {
   const items = [
     {done:lessonToday, t:'레슨 1개', s:lessonToday ? '오늘 완료' : (nextLesson() ? `${nextLesson().lv}단계 · 약 10분` : '실전 챕터로'), a:'start-learning'},
     {done:dueN === 0, t:'복습', s:dueN ? `${dueN}개 남았어요` : '오늘 복습 끝', a:dueN ? 'start-review' : 'review'},
-    {done:sightDone, t:'자주 나오는 단어', s:sightDone ? '오늘 완료' : `${sightS.known} / 100 외움 · 약 3분`, a:'sight'},
-    {done:CS.last.adsp === today, t:'ADsP 용어', s:CS.last.adsp === today ? '오늘 완료' : `${deckStats('adsp').known} / ${deckStats('adsp').total} 외움 · 약 3분`, a:'adsp'}
+    {done:sightDone, t:'자주 나오는 단어', s:sightDone ? '오늘 완료' : `${sightS.known} / 100 외움 · 약 3분`, a:'sight'}
   ];
   const left = items.filter(x => !x.done).length;
   return `
@@ -4289,6 +4295,95 @@ function todayPlan() {
     <button class="btn text" data-action="auto-toggle" style="margin-top:6px">🔊 자동 듣기 ${cAutoOn() ? '켜짐' : '꺼짐'} <span class="small">(눌러서 바꾸기)</span></button>
   </div>`;
 }
+
+// ===== 단계별 문장 읽기: 그 단계에서 배운 소리 + 자주 나오는 단어만으로 만든 문장 =====
+// 단어를 하나씩 눌러 들어보고, 문장 전체를 이어 읽는 연습이에요. 이번 단계 소리는 색으로 표시해요.
+const DECODE = {
+  2:[
+    ['A cat sat on a mat.', '고양이 한 마리가 매트 위에 앉았어요.'],
+    ['The dog is in the sun.', '개가 햇볕 아래 있어요.'],
+    ['Sam has a big red bag.', '샘은 크고 빨간 가방이 있어요.'],
+    ['Is it hot? Yes, it is.', '더워? 응, 더워.'],
+    ['Ben got a pen.', '벤이 펜을 하나 받았어요.']
+  ],
+  3:[
+    ['The ship is big.', '그 배는 커요.'],
+    ['A duck is on the rock.', '오리가 바위 위에 있어요.'],
+    ['I wish I had a fish.', '나도 물고기가 있으면 좋겠어.'],
+    ['Chip, pick up the sock.', '칩, 양말 주워.'],
+    ['This is a thick rug.', '이건 두꺼운 러그예요.']
+  ],
+  4:[
+    ['I like my bike.', '나는 내 자전거가 좋아.'],
+    ['Jane made a kite.', '제인이 연을 만들었어요.'],
+    ['Mike rode home.', '마이크는 집까지 타고 갔어요.'],
+    ['The cake is on the dish.', '케이크가 접시 위에 있어요.'],
+    ['It is a cute note.', '귀여운 쪽지예요.']
+  ],
+  5:[
+    ['We are at home.', '우리는 집에 있어요.'],
+    ['They have a dog.', '그들은 개가 있어요.'],
+    ['She said yes.', '그녀가 좋다고 했어요.'],
+    ['Do you like it?', '그거 마음에 들어?'],
+    ['Look at me!', '나 좀 봐!']
+  ],
+  6:[
+    ['We see a green tree.', '초록색 나무가 보여요.'],
+    ['The boat is on the sea.', '배가 바다 위에 있어요.'],
+    ['Wait for the train.', '기차를 기다려요.'],
+    ['Play with me today.', '오늘 나랑 놀자.'],
+    ['Show me the road.', '길을 알려 줘.']
+  ],
+  7:[
+    ['The car is far.', '차가 멀리 있어요.'],
+    ['Her shirt is in the bag.', '그녀의 셔츠가 가방 안에 있어요.'],
+    ['A bird sat on the porch.', '새 한 마리가 현관에 앉았어요.'],
+    ['Turn left at the park.', '공원에서 왼쪽으로 도세요.'],
+    ['Start the car first.', '먼저 차 시동을 걸어요.']
+  ]
+};
+const DFOCUS = {2:'짧은 모음 a · e · i · o · u', 3:'sh · ch · th · ck', 4:'마법의 e (모음…e)', 5:'자주 나오는 단어', 6:'ai · ay · ee · ea · oa · ow', 7:'ar · or · er · ir · ur'};
+const DSIGHT = new Set(['a','the','is','i','you','he','she','we','they','to','of','was','are','my','me','said','have','do','go','no','so','be','for','with','at','look','her','has','yes']);
+// 이번 단계 소리를 색칠한 단어 HTML
+function decodeWord(word, lv) {
+  const lw = word.toLowerCase();
+  const isSight = DSIGHT.has(lw);
+  let html = esc(word);
+  const wrap = re => esc(word).replace(re, m => `<b class="hl">${m}</b>`);
+  if (lv === 2 && !isSight) html = wrap(/[aeiou]/gi);
+  else if (lv === 3) html = wrap(/sh|ch|th|ck/gi);
+  else if (lv === 4) { const m = word.match(/^(.*?)([aeiou])([b-df-hj-np-tv-z])e$/i); if (m) html = `${esc(m[1])}<b class="hl">${esc(m[2])}</b>${esc(m[3])}<b class="hl sil">e</b>`; }
+  else if (lv === 6) html = wrap(/ai|ay|ee|ea|oa|ow/gi);
+  else if (lv === 7) html = wrap(/ar|or|er|ir|ur/gi);
+  return {html, sight:isSight};
+}
+function decodeView() {
+  const lv = CR.dlv, list = DECODE[lv];
+  if (!list) { page = 'courses'; return coursesView(); }
+  const i = Math.max(0, Math.min(CR.di, list.length - 1)), [en, ko] = list[i];
+  const toks = en.split(' ').map(t => { const m = t.match(/^([A-Za-z']+)(.*)$/); return m ? [m[1], m[2]] : ['', t]; });
+  return `
+  <div class="back"><button class="icon-btn" data-action="decode-back" aria-label="${lv}단계로 돌아가기">←</button><h2>${lv}단계 문장 읽기 · ${i+1} / ${list.length}</h2></div>
+  ${progress(i + 1, list.length)}
+  <div class="card study" style="min-height:0">
+    <p class="hint">단어를 하나씩 눌러 들어보고, 문장 전체를 이어서 읽어 보세요.</p>
+    <div class="wline" lang="en">${toks.map(([w, p]) => {
+      if (!w) return `<span class="wp">${esc(p)}</span>`;
+      const d = decodeWord(w, lv);
+      return `<button class="wtok ${d.sight ? 'sw' : ''}" data-say="${esc(w.toLowerCase())}" data-rate="0.6" aria-label="${esc(w)} 듣기">${d.html}</button>${p ? `<span class="wp">${esc(p)}</span>` : ''}`;
+    }).join('')}</div>
+    <p class="small">색칠 = 이번 단계 소리 (${esc(DFOCUS[lv])}) · 점선 = 통째로 외운 단어${lv === 4 ? ' · 흐린 e는 소리 없음' : ''}</p>
+    ${cSayRow(en)}
+    ${CR.dtrans ? `<div class="feedback" style="width:100%;text-align:left;margin:4px 0 0"><strong>해석</strong><p>${esc(ko)}</p></div>`
+                : `<button class="btn secondary" data-action="decode-trans">해석 보기</button>`}
+  </div>
+  <div class="row2">
+    ${i > 0 ? `<button class="btn" data-action="decode-prev">← 이전</button>` : ''}
+    ${i < list.length - 1 ? `<button class="btn primary" data-action="decode-next">다음 →</button>` : `<button class="btn primary" data-action="decode-back">다 읽었어요</button>`}
+  </div>
+  <p class="note">처음엔 단어 하나씩, 다음엔 문장 전체를 한 번에 읽어 보세요. 막히면 '읽기 규칙 한눈에'를 참고해요.</p>`;
+}
+function openDecode(lv) { CR.dlv = lv; CR.di = 0; CR.dtrans = false; page = 'decode'; stopSpeech(); render(true); }
 
 // ===== 시작 =====
 (function boot() {
