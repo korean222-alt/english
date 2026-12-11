@@ -408,6 +408,7 @@ label.small { display:block; margin-bottom:8px }
 .cstat b { font-size:22px }
 .row2 { display:flex; gap:10px; margin-top:14px }
 .row2 .btn { margin:0; flex:1 }
+.code.sm { font-size:14px; padding:12px 14px }
 .cmask { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:24px; letter-spacing:4px; font-weight:800 }
 
 /* ===== 끊어 읽기 · 규칙 요약 · 오늘 할 일 ===== */
@@ -2830,7 +2831,7 @@ function onAction(a, el) {
     }
     case 'short-toggle': S.pref.short = !S.pref.short; persist(); refresh(); return;
     case 'auto-toggle': S.pref = S.pref || {}; S.pref.auto = !cAutoOn(); persist(); refresh(); toast(cAutoOn() ? '새 단어와 듣기 문제에서 소리를 자동으로 들려줘요.' : '자동 듣기를 껐어요. 🔊 버튼을 눌러서 들을 수 있어요.'); return;
-    case 'sight': CR.view = 'sight'; CR.read = null; CR.list = false; CR.run = null; page = 'career'; stopSpeech(); render(true); return;
+    case 'sight': case 'adsp': CR.view = a; CR.read = null; CR.list = false; CR.run = null; page = 'career'; stopSpeech(); render(true); return;
     case 'next-test': return nextTest();
   }
 }
@@ -3022,8 +3023,8 @@ function homeView() {
     <span class="small">${rec ? '추천' : '5단계 이후 추천'}</span>
   </button>
   <button class="btn" data-action="career">
-    <span>💼 단어장 · 내 진로 단어</span>
-    <span class="small">${careerDueTotal() ? `복습 ${careerDueTotal()}개` : '컴활 함수 · SQL · 패션'}</span>
+    <span>💼 단어장</span>
+    <span class="small">${careerDueTotal() ? `복습 ${careerDueTotal()}개` : 'ADsP · 컴활 · SQL · 패션'}</span>
   </button>
   <button class="btn" data-action="start-test">
     ${S.test ? '진행 중인 진단 이어하기' : '내 영어 실력 알아보기'}<span class="small">약 3분</span>
@@ -3121,6 +3122,11 @@ function coursesView() {
     <button class="course" data-action="chapter-open">
       <span class="badge">${chapterRecommended() ? '⭐' : '실'}</span>
       <span class="grow"><strong>실전 챕터</strong><small>처음 보는 단어부터 짧은 글까지 · ${S.ch.done.length}/10회${chapterRecommended() ? ' · 추천' : ''}</small>${progress(S.ch.done.length, 10)}</span>
+      <span aria-hidden="true">›</span>
+    </button>
+    <button class="course" data-action="adsp">
+      <span class="badge">📝</span>
+      <span class="grow"><strong>ADsP 용어</strong><small>시험에 나오는 영어 용어·약어 · 공식 외우기 · ${deckStats('adsp').known}/${deckStats('adsp').total} 외움</small>${progress(deckStats('adsp').known, deckStats('adsp').total)}</span>
       <span aria-hidden="true">›</span>
     </button>
     <button class="course" data-action="sight">
@@ -3311,9 +3317,149 @@ function finishView() {
 // 필드: w 단어(정답 철자) · ko 읽는 법 · m 뜻 · o 이름 뜻/기억 팁 · ex 예시 · exm 예시 뜻 · g 묶음 · say 음성용 텍스트 · alt 글에서 같이 찾을 말
 const CKEY = 'soributeo-career-v1';
 const CINT = [0, DAY, 3*DAY, 7*DAY, 14*DAY];   // 맞히면 1일 → 3일 → 7일 → 14일, 틀리면 10분 뒤 다시
-const CDECKS = ['sight','excel','sql','fashion'];
+const CDECKS = ['adsp','sight','excel','sql','fashion'];
 
 const CAREER = {
+adsp: {
+  title:'ADsP 용어', icon:'📝', gate:false, noSpell:true, readTitle:'공식·순서 외우기',
+  why:'ADsP 시험에 나오는 영어 용어와 약어예요. 시험은 객관식 50문항, 3과목(데이터 이해 · 데이터 분석 기획 · 데이터 분석)이고, 60점 이상이면 합격이에요. 과목별로 40%를 못 넘기면 과락이에요. 철자 쓰기는 빼고 보고 뜻을 떠올리는 연습만 해요.',
+  words:[
+    {g:'1과목 데이터 이해', w:'DIKW', ko:'디아이케이더블유', m:'데이터→정보→지식→지혜 피라미드', o:'Data · Information · Knowledge · Wisdom의 앞 글자', say:'D I K W', ex:'Data → Information → Knowledge → Wisdom', exm:'아래에서 위로 올라갈수록 가치가 커져요'},
+    {g:'1과목 데이터 이해', w:'Data', ko:'데이터', m:'가공하기 전의 객관적 사실 (DIKW 1단계)', ex:'A가게 100원, B가게 200원', exm:'숫자 그 자체'},
+    {g:'1과목 데이터 이해', w:'Information', sy:'in·for·ma·tion', ko:'인포메이션', m:'데이터를 가공해 의미를 찾은 것 (DIKW 2단계)', o:'끝의 tion = 션', ex:'A가게가 더 싸다', exm:'데이터를 비교해서 얻은 의미'},
+    {g:'1과목 데이터 이해', w:'Knowledge', sy:'knowl·edge', ko:'날리지', m:'정보를 구조화해 내 것으로 만든 것 (DIKW 3단계)', o:'첫 k는 소리가 안 나요', ex:'싼 A가게에서 사야겠다', exm:'정보로 판단하는 단계'},
+    {g:'1과목 데이터 이해', w:'Wisdom', sy:'wis·dom', ko:'위즈덤', m:'지식에 창의적 아이디어를 더한 것 (DIKW 4단계)', ex:'다른 상품도 A가게가 쌀 것이다', exm:'지식을 넓혀 새롭게 판단'},
+    {g:'1과목 데이터 이해', w:'Tacit Knowledge', ko:'태싯 날리지', m:'암묵지 (경험으로 몸에 밴, 말로 표현하기 어려운 지식)', o:'tacit = 말로 하지 않은', ex:'자전거 타는 감각', exm:'설명하기 어려운 노하우'},
+    {g:'1과목 데이터 이해', w:'Explicit Knowledge', ko:'익스플리싯 날리지', m:'형식지 (문서·매뉴얼처럼 겉으로 표현된 지식)', o:'explicit = 분명하게 드러난', ex:'업무 매뉴얼', exm:'글로 정리된 지식'},
+    {g:'1과목 데이터 이해', w:'Socialization', sy:'so·cial·i·za·tion', ko:'소셜라이제이션', m:'공통화 (암묵지 → 암묵지로 나누기)', o:'SECI의 S. 함께 일하며 노하우를 전해요', ex:'선배 옆에서 일을 배움', exm:'몸으로 전해지는 지식'},
+    {g:'1과목 데이터 이해', w:'Externalization', sy:'ex·ter·nal·i·za·tion', ko:'익스터널라이제이션', m:'표출화 (암묵지 → 형식지로 꺼내기)', o:'SECI의 E. external = 바깥의', ex:'노하우를 매뉴얼로 작성', exm:'머릿속 지식을 문서로'},
+    {g:'1과목 데이터 이해', w:'Combination', sy:'com·bi·na·tion', ko:'컴비네이션', m:'연결화 (형식지 → 형식지로 합치기)', o:'SECI의 C. combine = 합치다', ex:'여러 매뉴얼을 묶어 새 문서로', exm:'문서끼리 연결'},
+    {g:'1과목 데이터 이해', w:'Internalization', sy:'in·ter·nal·i·za·tion', ko:'인터널라이제이션', m:'내면화 (형식지 → 암묵지로 익히기)', o:'SECI의 I. internal = 안쪽의', ex:'매뉴얼을 보고 연습해 몸에 익힘', exm:'문서 지식이 내 것이 됨'},
+    {g:'1과목 데이터 이해', w:'Metadata', sy:'me·ta·da·ta', ko:'메타데이터', m:'데이터를 설명하는 데이터', o:'meta = ~에 대한', ex:'사진의 촬영 날짜·위치 정보', exm:'사진(데이터)을 설명하는 정보'},
+    {g:'1과목 데이터 이해', w:'DBMS', ko:'디비엠에스', m:'데이터베이스를 관리하는 소프트웨어', o:'Database Management System', say:'D B M S', ex:'Oracle, MySQL', exm:'대표적인 DBMS'},
+    {g:'1과목 데이터 이해', w:'Structured Data', ko:'스트럭처드 데이터', m:'정형 데이터 (행과 열이 있는 표 형태)', ex:'엑셀 표, 관계형 DB', exm:'칸이 정해진 데이터'},
+    {g:'1과목 데이터 이해', w:'Semi-structured Data', ko:'세미 스트럭처드 데이터', m:'반정형 데이터 (구조는 있지만 표는 아님)', o:'semi = 반쯤', ex:'XML, JSON, HTML', exm:'태그·키로 구조를 표시'},
+    {g:'1과목 데이터 이해', w:'Unstructured Data', ko:'언스트럭처드 데이터', m:'비정형 데이터 (정해진 구조가 없음)', o:'un = ~이 아닌', ex:'텍스트, 이미지, 영상, 음성', exm:'형태가 제각각'},
+    {g:'1과목 데이터 이해', w:'Volume', sy:'vol·ume', ko:'볼륨', m:'데이터의 양 (빅데이터 3V)', ex:'하루 수 TB씩 쌓이는 로그', exm:'규모가 큼'},
+    {g:'1과목 데이터 이해', w:'Variety', sy:'va·ri·e·ty', ko:'버라이어티', m:'데이터 종류의 다양성 (빅데이터 3V)', ex:'표 + 텍스트 + 이미지', exm:'형태가 여러 가지'},
+    {g:'1과목 데이터 이해', w:'Velocity', sy:'ve·loc·i·ty', ko:'벨로시티', m:'데이터가 생기고 처리되는 속도 (빅데이터 3V)', ex:'실시간 결제 데이터', exm:'빠르게 쌓이고 처리'},
+    {g:'1과목 데이터 이해', w:'Value', sy:'val·ue', ko:'밸류', m:'가치 (분석으로 얻는 비즈니스 효과)', o:'분석 ROI에서 3V는 투자 비용, Value는 효과 쪽', ex:'매출 증가, 비용 절감', exm:'분석의 결과로 얻는 것'},
+    {g:'1과목 데이터 이해', w:'Veracity', sy:'ve·rac·i·ty', ko:'버래서티', m:'데이터의 정확성·신뢰성', ex:'잘못 입력된 값이 많으면 낮음', exm:'믿을 수 있는 데이터인가'},
+    {g:'1과목 데이터 이해', w:'ERP', ko:'이알피', m:'전사적 자원 관리 (회사의 돈·사람·생산을 통합 관리)', o:'Enterprise Resource Planning', say:'E R P', ex:'SAP ERP', exm:'대표적인 ERP'},
+    {g:'1과목 데이터 이해', w:'CRM', ko:'씨알엠', m:'고객 관계 관리', o:'Customer Relationship Management', say:'C R M', ex:'고객별 구매 이력 관리', exm:'고객 데이터로 마케팅'},
+    {g:'1과목 데이터 이해', w:'SCM', ko:'에스씨엠', m:'공급망 관리 (원재료부터 배송까지)', o:'Supply Chain Management', say:'S C M', ex:'공장 → 창고 → 매장', exm:'물건이 흐르는 길 관리'},
+    {g:'1과목 데이터 이해', w:'BI', ko:'비아이', m:'비즈니스 인텔리전스 (데이터로 현황을 보고하는 리포트)', o:'Business Intelligence. "무슨 일이 있었나" 중심', say:'B I', ex:'월별 매출 대시보드', exm:'과거·현재 현황'},
+    {g:'1과목 데이터 이해', w:'BA', ko:'비에이', m:'비즈니스 애널리틱스 (분석·예측으로 의사결정)', o:'Business Analytics. BI보다 "왜, 앞으로" 중심', say:'B A', ex:'다음 달 매출 예측', exm:'미래 예측과 최적화'},
+    {g:'1과목 데이터 이해', w:'DW', ko:'디더블유', m:'데이터 웨어하우스 (분석용으로 통합 저장한 곳)', o:'Data Warehouse. 특징: 주제지향·통합·시계열·비휘발성', say:'D W', ex:'전사 매출 DW', exm:'분석하려고 모아둔 창고'},
+    {g:'1과목 데이터 이해', w:'Data Mart', ko:'데이터 마트', m:'부서·주제별로 나눈 작은 데이터 웨어하우스', ex:'마케팅팀 전용 데이터', exm:'DW의 일부분'},
+    {g:'1과목 데이터 이해', w:'ETL', ko:'이티엘', m:'추출·변환·적재 (데이터를 뽑아 바꿔서 넣기)', o:'Extract · Transform · Load', say:'E T L', ex:'운영 DB → (ETL) → DW', exm:'DW에 데이터를 채우는 과정'},
+    {g:'1과목 데이터 이해', w:'ODS', ko:'오디에스', m:'운영 데이터 저장소 (DW에 넣기 전 임시 통합)', o:'Operational Data Store', say:'O D S', ex:'여러 시스템 데이터를 먼저 모음', exm:'DW 전 단계'},
+    {g:'1과목 데이터 이해', w:'OLTP', ko:'오엘티피', m:'거래(트랜잭션) 처리 시스템', o:'Online Transaction Processing. 주문·결제 같은 실시간 입력', say:'O L T P', ex:'쇼핑몰 주문 처리', exm:'데이터를 쌓는 쪽'},
+    {g:'1과목 데이터 이해', w:'OLAP', ko:'오랩', m:'다차원 분석 처리', o:'Online Analytical Processing. 여러 관점으로 잘라 보기', ex:'지역별·월별·상품별 매출 보기', exm:'데이터를 분석하는 쪽'},
+    {g:'1과목 데이터 이해', w:'CDC', ko:'씨디씨', m:'바뀐 데이터만 골라 잡아내는 기술', o:'Change Data Capture', say:'C D C', ex:'오늘 수정된 주문만 전송', exm:'변경분만 처리'},
+    {g:'1과목 데이터 이해', w:'EAI', ko:'이에이아이', m:'기업 안 여러 시스템을 연계·통합하는 방법', o:'Enterprise Application Integration', say:'E A I', ex:'ERP ↔ CRM 연결', exm:'시스템끼리 이어주기'},
+    {g:'1과목 데이터 이해', w:'NoSQL', ko:'노에스큐엘', m:'표(관계형) 구조가 아닌 데이터베이스', o:'Not only SQL', say:'no S Q L', ex:'MongoDB, HBase', exm:'대표적인 NoSQL'},
+    {g:'1과목 데이터 이해', w:'Hadoop', sy:'ha·doop', ko:'하둡', m:'대용량 데이터를 여러 컴퓨터로 나눠 처리하는 프레임워크', ex:'HDFS + MapReduce', exm:'하둡의 핵심 두 가지'},
+    {g:'1과목 데이터 이해', w:'MapReduce', sy:'map·re·duce', ko:'맵리듀스', m:'나눠서 처리(Map)하고 결과를 합치는(Reduce) 방식', o:'map = 나누어 배치하다, reduce = 줄이다', ex:'단어 수 세기를 여러 서버가 나눠서', exm:'분산 처리의 기본'},
+    {g:'1과목 데이터 이해', w:'Hard Skill', ko:'하드 스킬', m:'데이터 사이언티스트의 이론 지식·분석 기술', ex:'통계, 머신러닝, 프로그래밍', exm:'배워서 익히는 기술'},
+    {g:'1과목 데이터 이해', w:'Soft Skill', ko:'소프트 스킬', m:'데이터 사이언티스트의 통찰력·전달력·협업 능력', ex:'스토리텔링, 시각화, 커뮤니케이션', exm:'사람과 일하는 능력'},
+
+    {g:'2과목 분석 기획', w:'Optimization', sy:'op·ti·mi·za·tion', ko:'옵티마이제이션', m:'최적화 (분석 대상도 알고 방법도 앎)', ex:'재고를 최소로 맞추는 방법 개선', exm:'아는 문제를 더 잘 풀기'},
+    {g:'2과목 분석 기획', w:'Solution', sy:'so·lu·tion', ko:'솔루션', m:'솔루션 (대상은 알지만 방법을 모름)', ex:'이탈 원인은 아는데 해결법을 찾음', exm:'방법을 찾아야 함'},
+    {g:'2과목 분석 기획', w:'Insight', sy:'in·sight', ko:'인사이트', m:'통찰 (대상은 모르지만 방법은 앎)', ex:'분석 도구로 새로운 문제를 발견', exm:'방법으로 문제를 찾음'},
+    {g:'2과목 분석 기획', w:'Discovery', sy:'dis·cov·er·y', ko:'디스커버리', m:'발견 (대상도 방법도 모름)', ex:'새 사업 기회를 처음부터 탐색', exm:'둘 다 새로 찾아야 함'},
+    {g:'2과목 분석 기획', w:'Top-down', ko:'탑다운', m:'하향식 접근 (문제가 주어지고 해법을 찾음)', o:'문제 탐색 → 문제 정의 → 해결방안 탐색 → 타당성 검토', ex:'매출 감소라는 문제에서 출발', exm:'문제가 분명할 때'},
+    {g:'2과목 분석 기획', w:'Bottom-up', ko:'바텀업', m:'상향식 접근 (문제 정의가 어려울 때 데이터에서 출발)', o:'비지도학습·프로토타이핑과 잘 어울려요', ex:'데이터를 먼저 보며 문제를 찾음', exm:'문제가 불분명할 때'},
+    {g:'2과목 분석 기획', w:'Design Thinking', ko:'디자인 씽킹', m:'디자인 사고 (발산과 수렴을 반복하며 문제 해결)', o:'Diverge(발산) ↔ Converge(수렴)', ex:'아이디어를 넓히고 → 좁히기 반복', exm:'상향식 + 하향식을 오감'},
+    {g:'2과목 분석 기획', w:'Prototyping', sy:'pro·to·typ·ing', ko:'프로토타이핑', m:'일단 빠르게 분석해 보고 결과를 보며 개선하는 방법', o:'prototype = 시제품', ex:'간단한 모델 → 피드백 → 수정', exm:'시행착오로 다듬기'},
+    {g:'2과목 분석 기획', w:'CRISP-DM', ko:'크리스프 디엠', m:'6단계 데이터 마이닝 방법론 (업무 이해부터 전개까지)', o:'Cross-Industry Standard Process for Data Mining', say:'crisp D M', ex:'업무 이해 → 데이터 이해 → 준비 → 모델링 → 평가 → 전개', exm:'단계 사이를 오갈 수 있어요'},
+    {g:'2과목 분석 기획', w:'KDD', ko:'케이디디', m:'데이터에서 지식을 찾는 5단계 방법론', o:'Knowledge Discovery in Databases', say:'K D D', ex:'선택 → 전처리 → 변환 → 마이닝 → 해석·평가', exm:'5단계'},
+    {g:'2과목 분석 기획', w:'SEMMA', sy:'sem·ma', ko:'셈마', m:'SAS의 5단계 분석 방법론', o:'Sample · Explore · Modify · Model · Assess', ex:'추출 → 탐색 → 수정 → 모델링 → 평가', exm:'SAS사가 만든 방법론'},
+    {g:'2과목 분석 기획', w:'Waterfall', sy:'wa·ter·fall', ko:'워터폴', m:'폭포수 모델 (단계를 순서대로, 되돌아가기 어려움)', ex:'요구분석 → 설계 → 구현 → 테스트', exm:'위에서 아래로만'},
+    {g:'2과목 분석 기획', w:'Spiral', sy:'spi·ral', ko:'스파이럴', m:'나선형 모델 (반복하며 위험을 관리)', ex:'계획 → 위험 분석 → 개발 → 평가 → 다시', exm:'돌면서 커짐'},
+    {g:'2과목 분석 기획', w:'WBS', ko:'더블유비에스', m:'작업 분할 구조도 (할 일을 잘게 나눈 표)', o:'Work Breakdown Structure', say:'W B S', ex:'데이터 수집 → 정제 → 모델링 작업 나누기', exm:'프로젝트 일정 관리'},
+    {g:'2과목 분석 기획', w:'ROI', ko:'알오아이', m:'투자 대비 효과', o:'Return On Investment', say:'R O I', ex:'분석에 100 쓰고 300 효과', exm:'얼마나 남았나'},
+    {g:'2과목 분석 기획', w:'Governance', sy:'gov·er·nance', ko:'거버넌스', m:'분석을 관리·운영하는 체계 (조직·프로세스·시스템·데이터·인력)', ex:'분석 조직과 규칙 만들기', exm:'분석이 잘 굴러가게 하는 틀'},
+    {g:'2과목 분석 기획', w:'Maturity', sy:'ma·tu·ri·ty', ko:'머추리티', m:'분석 성숙도 (도입 → 활용 → 확산 → 최적화)', o:'mature = 다 자란', ex:'우리 회사는 활용 단계', exm:'분석 수준 진단'},
+
+    {g:'3과목 통계', w:'R', ko:'알', m:'통계 분석용 프로그래밍 언어', o:'3과목에 R 코드와 출력 결과가 자주 나와요', say:'R language', ex:'mean(x), summary(df)', exm:'R 함수 예시'},
+    {g:'3과목 통계', w:'Population', sy:'pop·u·la·tion', ko:'파퓰레이션', m:'모집단 (조사하려는 전체)', ex:'한국의 20대 전체', exm:'전체 대상'},
+    {g:'3과목 통계', w:'Sampling', sy:'sam·pling', ko:'샘플링', m:'표본 추출 (전체에서 일부를 뽑기)', ex:'20대 1,000명만 조사', exm:'일부로 전체를 짐작'},
+    {g:'3과목 통계', w:'Mean', ko:'민', m:'평균', o:'R에서는 mean()', ex:'mean(c(1,2,3)) → 2', exm:'다 더해서 개수로 나눈 값'},
+    {g:'3과목 통계', w:'Median', sy:'me·di·an', ko:'미디언', m:'중앙값 (크기 순으로 줄 세운 가운데 값)', o:'이상값에 덜 흔들려요', ex:'1, 2, 100 → 2', exm:'가운데 값'},
+    {g:'3과목 통계', w:'Mode', ko:'모드', m:'최빈값 (가장 많이 나온 값)', ex:'1, 2, 2, 3 → 2', exm:'제일 자주 나온 값'},
+    {g:'3과목 통계', w:'Variance', sy:'var·i·ance', ko:'베리언스', m:'분산 (값들이 평균에서 퍼진 정도)', o:'R에서는 var()', ex:'값이 흩어질수록 커져요', exm:'퍼짐 정도'},
+    {g:'3과목 통계', w:'Standard Deviation', ko:'스탠더드 디비에이션', m:'표준편차 (분산의 제곱근)', o:'R에서는 sd()', ex:'√분산', exm:'단위가 원래 값과 같아요'},
+    {g:'3과목 통계', w:'Outlier', sy:'out·li·er', ko:'아웃라이어', m:'이상값 (다른 값들과 동떨어진 값)', o:'out = 밖 + lie = 놓여 있다', ex:'키 데이터 속 300cm', exm:'튀는 값'},
+    {g:'3과목 통계', w:'Missing Value', ko:'미싱 밸류', m:'결측값 (비어 있는 값, R에서는 NA)', o:'missing = 빠진', ex:'설문에서 답하지 않은 칸', exm:'빈 값'},
+    {g:'3과목 통계', w:'Hypothesis', sy:'hy·poth·e·sis', ko:'하이파써시스', m:'가설 (검정하려는 주장)', ex:'새 광고가 매출을 올린다', exm:'확인하려는 주장'},
+    {g:'3과목 통계', w:'Null Hypothesis', ko:'널 하이파써시스', m:'귀무가설 (차이·효과가 없다는 가설, H0)', o:'null = 없는. 반대는 대립가설(H1)', ex:'광고 전후 매출 차이가 없다', exm:'기본으로 두는 가설'},
+    {g:'3과목 통계', w:'p-value', ko:'피 밸류', m:'유의확률 (작을수록 귀무가설을 기각)', o:'보통 0.05보다 작으면 귀무가설 기각', say:'p value', ex:'p-value = 0.01 < 0.05', exm:'귀무가설 기각 → 차이가 있다'},
+    {g:'3과목 통계', w:'Significance Level', ko:'시그니피컨스 레벨', m:'유의수준 (기각 기준선, 보통 0.05)', o:'기호는 α(알파)', ex:'α = 0.05', exm:'5% 기준'},
+    {g:'3과목 통계', w:'t-test', ko:'티 테스트', m:'t검정 (두 집단의 평균 비교)', say:'t test', ex:'남녀 평균 키 비교', exm:'두 그룹 평균'},
+    {g:'3과목 통계', w:'ANOVA', sy:'a·no·va', ko:'아노바', m:'분산분석 (세 집단 이상의 평균 비교)', o:'Analysis of Variance', ex:'A·B·C반 평균 점수 비교', exm:'세 그룹 이상'},
+    {g:'3과목 통계', w:'Chi-square', ko:'카이 스퀘어', m:'카이제곱 검정 (범주형 변수끼리 관련 있는지)', o:'chi는 "카이"로 읽어요', ex:'성별과 선호 브랜드의 관계', exm:'범주끼리 독립인가'},
+    {g:'3과목 통계', w:'Correlation', sy:'cor·re·la·tion', ko:'코릴레이션', m:'상관분석 (두 변수가 함께 움직이는 정도, -1~1)', o:'R에서는 cor()', ex:'키가 크면 몸무게도 큼 → 양의 상관', exm:'관계의 방향과 세기'},
+    {g:'3과목 통계', w:'Regression', sy:'re·gres·sion', ko:'리그레션', m:'회귀분석 (원인 변수로 결과 값을 예측)', o:'R에서는 lm() (linear model)', ex:'광고비로 매출 예측', exm:'숫자 예측'},
+    {g:'3과목 통계', w:'R-squared', ko:'알 스퀘어드', m:'결정계수 (회귀식의 설명력, 0~1)', o:'1에 가까울수록 잘 설명해요', say:'R squared', ex:'R² = 0.85', exm:'결과의 85%를 설명'},
+    {g:'3과목 통계', w:'Multicollinearity', sy:'mul·ti·col·lin·e·ar·i·ty', ko:'멀티콜리니어리티', m:'다중공선성 (설명변수끼리 강하게 상관된 문제)', o:'VIF가 10보다 크면 의심', ex:'키(cm)와 키(inch)를 같이 넣음', exm:'비슷한 변수가 겹침'},
+    {g:'3과목 통계', w:'PCA', ko:'피씨에이', m:'주성분분석 (여러 변수를 적은 수로 줄이기)', o:'Principal Component Analysis', say:'P C A', ex:'변수 10개 → 주성분 2개', exm:'차원 축소'},
+    {g:'3과목 통계', w:'Time Series', ko:'타임 시리즈', m:'시계열 (시간 순서대로 관측한 데이터)', ex:'월별 매출', exm:'시간에 따라 변하는 값'},
+    {g:'3과목 통계', w:'Stationarity', sy:'sta·tion·ar·i·ty', ko:'스테이셔너리티', m:'정상성 (평균·분산이 시간에 따라 일정함)', o:'정상성이 없으면 차분으로 맞춰요', ex:'추세가 없는 시계열', exm:'시계열 분석의 전제'},
+    {g:'3과목 통계', w:'ARIMA', sy:'a·ri·ma', ko:'아리마', m:'시계열 예측 모형 (자기회귀 + 차분 + 이동평균)', o:'AR + I(차분) + MA', ex:'ARIMA(1,1,0)', exm:'차분 1번 한 AR(1) 모형'},
+
+    {g:'3과목 머신러닝·마이닝', w:'Data Mining', ko:'데이터 마이닝', m:'대용량 데이터에서 숨은 패턴 찾기', o:'mining = 캐내기(채굴)', ex:'구매 기록에서 규칙 찾기', exm:'데이터 속 보물찾기'},
+    {g:'3과목 머신러닝·마이닝', w:'Supervised Learning', ko:'수퍼바이즈드 러닝', m:'지도학습 (정답이 있는 데이터로 학습)', o:'분류·회귀가 여기에 속해요', ex:'스팸/정상 표시된 메일로 학습', exm:'정답 있음'},
+    {g:'3과목 머신러닝·마이닝', w:'Unsupervised Learning', ko:'언수퍼바이즈드 러닝', m:'비지도학습 (정답 없이 패턴을 찾음)', o:'군집·연관분석이 여기에 속해요', ex:'고객을 비슷한 그룹으로 묶기', exm:'정답 없음'},
+    {g:'3과목 머신러닝·마이닝', w:'Classification', sy:'clas·si·fi·ca·tion', ko:'클래시피케이션', m:'분류 (정해진 범주 중 하나로 예측)', ex:'이탈 / 유지 예측', exm:'범주 예측'},
+    {g:'3과목 머신러닝·마이닝', w:'Logistic Regression', ko:'로지스틱 리그레션', m:'로지스틱 회귀 (0/1 같은 범주가 될 확률 예측)', o:'이름은 회귀지만 분류에 써요', ex:'구매할 확률 0.8', exm:'확률로 분류'},
+    {g:'3과목 머신러닝·마이닝', w:'Decision Tree', ko:'디시전 트리', m:'의사결정나무 (질문을 나무처럼 나눠 분류)', o:'해석이 쉬워요', ex:'나이 > 30? → 예 / 아니오', exm:'가지치기로 과적합을 줄여요'},
+    {g:'3과목 머신러닝·마이닝', w:'Ensemble', sy:'en·sem·ble', ko:'앙상블', m:'여러 모델을 합쳐 더 좋은 예측을 만드는 방법', ex:'배깅, 부스팅, 랜덤 포레스트', exm:'앙상블의 종류'},
+    {g:'3과목 머신러닝·마이닝', w:'Bagging', sy:'bag·ging', ko:'배깅', m:'복원추출 표본으로 모델 여러 개를 만들어 합치기', o:'Bootstrap Aggregating', ex:'표본 100개 → 모델 100개 → 투표', exm:'병렬로 만들기'},
+    {g:'3과목 머신러닝·마이닝', w:'Boosting', sy:'boost·ing', ko:'부스팅', m:'틀린 데이터에 가중치를 주며 모델을 차례로 개선', o:'boost = 끌어올리다', ex:'AdaBoost, GBM', exm:'순서대로 보완'},
+    {g:'3과목 머신러닝·마이닝', w:'Random Forest', ko:'랜덤 포레스트', m:'나무 여러 그루를 무작위로 만들어 투표하는 방법', o:'배깅 + 변수도 무작위로 고름', ex:'나무 500그루의 다수결', exm:'숲(forest)'},
+    {g:'3과목 머신러닝·마이닝', w:'Neural Network', ko:'뉴럴 네트워크', m:'인공신경망 (뇌의 신경 구조를 본뜬 모델)', ex:'입력층 → 은닉층 → 출력층', exm:'층으로 이뤄진 구조'},
+    {g:'3과목 머신러닝·마이닝', w:'SVM', ko:'에스브이엠', m:'서포트 벡터 머신 (경계선과 데이터 사이 여백을 최대로)', o:'Support Vector Machine', say:'S V M', ex:'두 그룹을 가장 넓게 가르는 선', exm:'마진 최대화'},
+    {g:'3과목 머신러닝·마이닝', w:'KNN', ko:'케이엔엔', m:'k-최근접 이웃 (가장 가까운 k개를 보고 판단)', o:'k-Nearest Neighbors', say:'K N N', ex:'k=3: 가까운 3개 중 다수 범주', exm:'이웃 따라가기'},
+    {g:'3과목 머신러닝·마이닝', w:'Naive Bayes', ko:'나이브 베이즈', m:'베이즈 정리로 분류 (변수끼리 서로 독립이라 가정)', o:'naive = 순진한 (단순한 가정)', ex:'스팸 메일 분류', exm:'확률 기반 분류'},
+    {g:'3과목 머신러닝·마이닝', w:'Overfitting', sy:'o·ver·fit·ting', ko:'오버피팅', m:'과대적합 (학습 데이터에만 너무 맞춰져 새 데이터에 약함)', o:'over = 지나치게 + fit = 맞추다', ex:'학습 정확도 99%, 검증 60%', exm:'외우기만 한 모델'},
+    {g:'3과목 머신러닝·마이닝', w:'Cross Validation', ko:'크로스 밸리데이션', m:'교차검증 (데이터를 나눠 번갈아 가며 검증)', o:'k-fold: k개로 나눠 k번 검증', ex:'5-fold 교차검증', exm:'과대적합 확인'},
+    {g:'3과목 머신러닝·마이닝', w:'Confusion Matrix', ko:'컨퓨전 매트릭스', m:'오분류표 (실제와 예측을 비교한 표: TP·FP·FN·TN)', ex:'실제 양성인데 음성 예측 = FN', exm:'평가 지표의 출발점'},
+    {g:'3과목 머신러닝·마이닝', w:'Accuracy', sy:'ac·cu·ra·cy', ko:'애큐러시', m:'정확도 (전체 중 맞힌 비율)', ex:'(TP + TN) / 전체', exm:'계산식'},
+    {g:'3과목 머신러닝·마이닝', w:'Precision', sy:'pre·ci·sion', ko:'프리시전', m:'정밀도 (양성이라 예측한 것 중 진짜 양성 비율)', ex:'TP / (TP + FP)', exm:'계산식'},
+    {g:'3과목 머신러닝·마이닝', w:'Recall', sy:'re·call', ko:'리콜', m:'재현율·민감도 (진짜 양성 중 찾아낸 비율)', o:'Sensitivity(민감도)와 같은 식', ex:'TP / (TP + FN)', exm:'계산식'},
+    {g:'3과목 머신러닝·마이닝', w:'Specificity', sy:'spec·i·fic·i·ty', ko:'스페서피서티', m:'특이도 (진짜 음성 중 맞힌 비율)', ex:'TN / (TN + FP)', exm:'계산식'},
+    {g:'3과목 머신러닝·마이닝', w:'F1 Score', ko:'에프원 스코어', m:'정밀도와 재현율의 조화평균', say:'F 1 score', ex:'2 × P × R / (P + R)', exm:'계산식'},
+    {g:'3과목 머신러닝·마이닝', w:'ROC Curve', ko:'알오씨 커브', m:'민감도와 (1 − 특이도)로 그린 곡선', say:'R O C curve', ex:'왼쪽 위로 붙을수록 좋은 모델', exm:'모델 성능 그래프'},
+    {g:'3과목 머신러닝·마이닝', w:'AUC', ko:'에이유씨', m:'ROC 곡선 아래 면적 (1에 가까울수록 좋음)', o:'Area Under the Curve', say:'A U C', ex:'AUC = 0.5 → 무작위 수준', exm:'0.5~1 사이'},
+    {g:'3과목 머신러닝·마이닝', w:'Clustering', sy:'clus·ter·ing', ko:'클러스터링', m:'군집분석 (비슷한 것끼리 묶기, 정답 없음)', ex:'고객 세분화', exm:'비지도학습'},
+    {g:'3과목 머신러닝·마이닝', w:'K-means', ko:'케이 민즈', m:'k개의 중심점을 기준으로 묶는 군집 방법', o:'k를 미리 정해야 해요', say:'k means', ex:'k = 3 → 3개 그룹', exm:'비계층적 군집'},
+    {g:'3과목 머신러닝·마이닝', w:'Dendrogram', sy:'den·dro·gram', ko:'덴드로그램', m:'계층적 군집 결과를 나무 모양으로 그린 그림', o:'dendro = 나무', ex:'가지가 합쳐지는 높이로 거리 표시', exm:'계층적 군집'},
+    {g:'3과목 머신러닝·마이닝', w:'Association Rule', ko:'어소시에이션 룰', m:'연관규칙 (함께 사는 상품 규칙 찾기, 장바구니 분석)', ex:'기저귀 → 맥주', exm:'A를 사면 B도 산다'},
+    {g:'3과목 머신러닝·마이닝', w:'Support', sy:'sup·port', ko:'서포트', m:'지지도 (A와 B가 함께 나온 비율)', ex:'P(A∩B)', exm:'계산식'},
+    {g:'3과목 머신러닝·마이닝', w:'Confidence', sy:'con·fi·dence', ko:'컨피던스', m:'신뢰도 (A를 산 사람 중 B도 산 비율)', ex:'P(A∩B) / P(A)', exm:'계산식'},
+    {g:'3과목 머신러닝·마이닝', w:'Lift', ko:'리프트', m:'향상도 (1보다 크면 같이 사는 경향)', o:'1이면 서로 관계없음, 1보다 작으면 음의 관계', ex:'P(A∩B) / (P(A) × P(B))', exm:'계산식'},
+    {g:'3과목 머신러닝·마이닝', w:'Apriori', sy:'a·pri·o·ri', ko:'아프리오리', m:'자주 나오는 조합만 골라 연관규칙을 찾는 알고리즘', ex:'최소 지지도를 넘는 조합만 남김', exm:'계산량 줄이기'}
+  ],
+  reads:[
+    {x:'Data → Information → Knowledge → Wisdom', k:'DIKW 피라미드: 데이터 → 정보 → 지식 → 지혜 순서로 올라가요.'},
+    {x:'Socialization → Externalization\n→ Combination → Internalization', k:'SECI 모델: 공통화(암묵→암묵) → 표출화(암묵→형식) → 연결화(형식→형식) → 내면화(형식→암묵).', n:'앞 글자만 따서 SECI. 암묵지와 형식지가 돌고 돌아요.'},
+    {x:'Volume · Variety · Velocity  (+ Value)', k:'빅데이터 3V는 양 · 다양성 · 속도예요.', n:'분석 ROI에서 3V는 투자 비용 쪽, Value(가치)는 비즈니스 효과 쪽이에요.'},
+    {x:'ETL = Extract → Transform → Load', k:'원천에서 데이터를 뽑고(추출) → 형식을 맞추고(변환) → DW에 넣어요(적재).'},
+    {x:'OLTP = 거래 처리 (쌓기)\nOLAP = 다차원 분석 (보기)', k:'OLTP는 주문·결제처럼 데이터를 입력하는 쪽, OLAP는 쌓인 데이터를 여러 관점으로 분석하는 쪽이에요.'},
+    {x:'대상 O · 방법 O → Optimization\n대상 O · 방법 X → Solution\n대상 X · 방법 O → Insight\n대상 X · 방법 X → Discovery', k:'분석 대상과 방법을 아는지에 따라 4가지 유형으로 나눠요.', n:'둘 다 알면 최적화, 둘 다 모르면 발견.'},
+    {x:'CRISP-DM:\nBusiness Understanding → Data Understanding\n→ Data Preparation → Modeling\n→ Evaluation → Deployment', k:'업무 이해 → 데이터 이해 → 데이터 준비 → 모델링 → 평가 → 전개 (6단계).'},
+    {x:'KDD:\nSelection → Preprocessing → Transformation\n→ Data Mining → Interpretation/Evaluation', k:'데이터 선택 → 전처리 → 변환 → 데이터 마이닝 → 해석·평가 (5단계).'},
+    {x:'SEMMA:\nSample → Explore → Modify → Model → Assess', k:'추출 → 탐색 → 수정 → 모델링 → 평가 (SAS의 5단계).'},
+    {x:'p-value < 0.05  →  H0 기각', k:'유의확률이 유의수준(보통 0.05)보다 작으면 귀무가설(H0)을 기각해요. 즉 "차이가 있다"고 봐요.'},
+    {x:'Variance = SD²\nSD = √Variance', k:'분산은 표준편차의 제곱이고, 표준편차는 분산의 제곱근이에요.', n:'SD = Standard Deviation'},
+    {x:'mean(x)  median(x)\nsd(x)    var(x)', k:'R에서 평균, 중앙값, 표준편차, 분산을 구하는 함수예요.'},
+    {x:'summary(lm(y ~ x, data = df))', k:'df 데이터로 x가 y에 주는 영향을 회귀분석(lm)하고, 결과를 요약해서 보여줘요.', n:'lm = linear model. 출력에서 p-value와 R-squared를 먼저 봐요.'},
+    {x:'Accuracy = (TP + TN) / 전체\nPrecision = TP / (TP + FP)\nRecall = TP / (TP + FN)\nSpecificity = TN / (TN + FP)', k:'정확도 = 전체 중 맞힌 비율, 정밀도 = 양성 예측 중 진짜 양성, 재현율 = 진짜 양성 중 찾아낸 비율, 특이도 = 진짜 음성 중 맞힌 비율.', n:'T/F = 맞혔나 틀렸나, P/N = 양성으로 예측했나 음성으로 예측했나.'},
+    {x:'F1 = 2 × Precision × Recall\n     / (Precision + Recall)', k:'F1은 정밀도와 재현율의 조화평균이에요.'},
+    {x:'Support = P(A∩B)\nConfidence = P(A∩B) / P(A)\nLift = P(A∩B) / (P(A) × P(B))', k:'지지도 = A와 B가 같이 나온 비율, 신뢰도 = A를 산 사람 중 B도 산 비율, 향상도 = 신뢰도 ÷ B의 비율.', n:'Lift > 1 같이 사는 경향 · = 1 관계없음 · < 1 음의 관계'}
+  ]
+},
 sight: {
   title:'자주 나오는 단어 100', icon:'📌', gate:false, readTitle:'짧은 문장 읽기', section:'read',
   why:'영어 글에 가장 자주 나오는 100단어예요. 흔히 글에 나오는 단어의 절반 가까이를 이런 단어들이 차지해요. ✓ 표시는 배운 소리 규칙대로 읽히는 단어, ⚠ 표시는 규칙과 다르게 읽혀서 통째로 외우는 단어예요.',
@@ -3676,7 +3822,7 @@ function cBuildRun(d) {
   shuffle(pick).forEach(w => {
     const c = cCard(d, w.w);
     if (!c) { steps.push({t:'card', d, k:w.w}); steps.push(cQuestion(d, w, 'meaning')); return; }
-    const qt = c.box <= 1 ? (Math.random() < .5 ? 'meaning' : 'word') : (Math.random() < .7 ? 'spell' : 'word');
+    const qt = c.box <= 1 || CAREER[d].noSpell ? (Math.random() < .5 ? 'meaning' : 'word') : (Math.random() < .7 ? 'spell' : 'word');
     steps.push(cQuestion(d, w, qt));
   });
   return {d, steps, i:0, ok:0, n:0, retried:{}};
@@ -3729,8 +3875,10 @@ function careerView() {
     <div class="eyebrow">지훈 맞춤 단어장</div>
     <h1>단어장</h1>
     <p>${bd ? '기초 파닉스를 마쳤어요. 이제 일에서 쓰는 영어로 넓혀가요.'
-            : '순서: 파닉스 레슨(1~5단계) + 자주 나오는 단어가 기본이에요. 컴활 함수는 지금 시험 공부에 필요해서 열어뒀고, SQL과 패션 단어는 5단계를 마치면 열려요.'}</p>
+            : '순서: 파닉스 레슨(1~5단계) + 자주 나오는 단어가 기본이에요. ADsP 용어와 컴활 함수는 시험 공부에 바로 필요해서 열어뒀고, SQL과 패션 단어는 5단계를 마치면 열려요.'}</p>
   </div>
+  <div class="cgroup">시험 준비</div>
+  <div class="stack">${card('adsp')}</div>
   <div class="cgroup">읽기 필수</div>
   <div class="stack">${card('sight')}</div>
   <div class="cgroup">내 진로</div>
@@ -3751,7 +3899,7 @@ function cDeckView(d) {
     <button class="btn text" data-cact="peek">그래도 미리 열어보기</button>`;
   const groups = [...new Set(deck.words.map(w => w.g))];
   return `${back}
-  <div class="eyebrow">내 진로 단어</div>
+  <div class="eyebrow">${d === 'adsp' ? '시험 준비' : d === 'sight' ? '읽기 필수' : '내 진로 단어'}</div>
   <h1>${esc(deck.title)}</h1>
   <p class="muted" style="margin-top:12px">${esc(deck.why)}</p>
   <div class="card" style="margin-top:16px">
@@ -3778,30 +3926,31 @@ function cDeckView(d) {
 function cTokens(d, text) {
   const found = [], all = new Set(CAREER[d].words.map(w => w.w.toLowerCase()));
   CAREER[d].words.forEach(w => {
-    const keys = [w.w, ...(w.alt || [])];
-    let pos = -1;
-    keys.forEach(k => {
+    let best = null;
+    [w.w, ...(w.alt || [])].forEach(k => {
       const e = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
       const re = d === 'excel' ? new RegExp('(^|[^A-Z.])' + e + '\\(')
                : d === 'sql' ? new RegExp('\\b' + e + '\\b')
                : new RegExp('\\b' + e + (all.has(k.toLowerCase() + 's') ? '' : '(s|es)?') + '\\b', 'i');
-      const m = (d === 'fashion' ? text : text.toUpperCase()).match(re);
-      if (m && (pos < 0 || m.index < pos)) pos = m.index;
+      const m = (d === 'sql' || d === 'excel' ? text.toUpperCase() : text).match(re);
+      if (m && (!best || m.index < best.pos)) best = {pos:m.index, end:m.index + m[0].length};
     });
-    if (pos >= 0) found.push({w, pos});
+    if (best) found.push({w, ...best});
   });
-  return found.sort((a, b) => a.pos - b.pos).map(f => f.w);
+  // 더 긴 말 안에 들어 있는 짧은 말은 빼요 (p-value 안의 value 등)
+  const keep = found.filter(f => !found.some(g => g !== f && g.pos <= f.pos && g.end >= f.end && (g.end - g.pos) > (f.end - f.pos)));
+  return keep.sort((a, b) => a.pos - b.pos).map(f => f.w);
 }
 
 function cReadView(d) {
   const deck = CAREER[d], i = Math.max(0, Math.min(CR.read, deck.reads.length - 1)), it = deck.reads[i];
-  const code = !cNatural(d), found = cTokens(d, it.x);
+  const code = !cNatural(d) || d === 'adsp', found = cTokens(d, it.x);
   return `
   <div class="back"><button class="icon-btn" data-cact="deck" data-d="${d}" aria-label="${esc(deck.title)}로 돌아가기">←</button><h2>${esc(deck.readTitle)} · ${i+1} / ${deck.reads.length}</h2></div>
   ${progress(i + 1, deck.reads.length)}
   <div class="card study" style="min-height:0">
-    ${code ? `<div class="code" lang="en">${esc(it.x)}</div>` : `<p class="passage-en" lang="en">${esc(it.x)}</p>${cSayRow(it.x)}`}
-    <p class="hint">${code ? '아는 단어부터 찾아서, 무슨 일을 하는 식인지 먼저 짐작해 보세요.' : '소리 내서 읽어 보고, 아는 단어로 뜻을 짐작해 보세요.'}</p>
+    ${code ? `<div class="code${d === 'adsp' ? ' sm' : ''}" lang="en">${esc(it.x)}</div>` : `<p class="passage-en" lang="en">${esc(it.x)}</p>${cSayRow(it.x)}`}
+    <p class="hint">${d === 'adsp' ? '순서와 공식을 소리 내서 한 번 읽고, 해석을 보기 전에 뜻을 떠올려 보세요.' : code ? '아는 단어부터 찾아서, 무슨 일을 하는 식인지 먼저 짐작해 보세요.' : '소리 내서 읽어 보고, 아는 단어로 뜻을 짐작해 보세요.'}</p>
     ${found.length ? `<div class="chips">${found.map(w => `<button class="chip" data-say="${esc(cSay(w))}" data-rate="0.8"><span lang="en">${esc(w.w)}</span> = ${esc(w.m)}</button>`).join('')}</div>` : ''}
     ${CR.trans
       ? `<div class="feedback" style="width:100%;text-align:left;margin:4px 0 0"><strong>해석</strong><p>${esc(it.k)}</p>${it.n ? `<p>💡 ${esc(it.n)}</p>` : ''}</div>`
@@ -4126,7 +4275,8 @@ function todayPlan() {
   const items = [
     {done:lessonToday, t:'레슨 1개', s:lessonToday ? '오늘 완료' : (nextLesson() ? `${nextLesson().lv}단계 · 약 10분` : '실전 챕터로'), a:'start-learning'},
     {done:dueN === 0, t:'복습', s:dueN ? `${dueN}개 남았어요` : '오늘 복습 끝', a:dueN ? 'start-review' : 'review'},
-    {done:sightDone, t:'자주 나오는 단어', s:sightDone ? '오늘 완료' : `${sightS.known} / 100 외움 · 약 3분`, a:'sight'}
+    {done:sightDone, t:'자주 나오는 단어', s:sightDone ? '오늘 완료' : `${sightS.known} / 100 외움 · 약 3분`, a:'sight'},
+    {done:CS.last.adsp === today, t:'ADsP 용어', s:CS.last.adsp === today ? '오늘 완료' : `${deckStats('adsp').known} / ${deckStats('adsp').total} 외움 · 약 3분`, a:'adsp'}
   ];
   const left = items.filter(x => !x.done).length;
   return `
