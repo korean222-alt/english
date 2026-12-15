@@ -532,10 +532,56 @@ const EXAMPLE = {
   ai:'rain',ay:'day',ea:'sea',oa:'boat',ow:'snow',ar:'car',or:'corn',er:'her',ir:'bird',ur:'turn'
 };
 
-const MAXLV = 7;
-const LEVELS = [1,2,3,4,5,6,7];
-const TITLES = ['','글자와 소리 만나기','짧은 모음과 세 글자','두 글자, 하나의 소리','길게 읽는 모음','단어에서 문장으로','모음 두 개, 하나의 소리','r이 붙은 모음'];
-const SUBS = ['','알파벳 26자 · 이름 대신 소리','짧은 a · e · i · o · u','sh · ch · th · ck','긴 모음 · 마법의 e','필수 단어 · 짧은 문장','ai · ay · ee · ea · oa · ow','ar · or · er · ir · ur'];
+const MAXLV = 9;
+const LEVELS = [1,2,3,4,5,6,7,8,9];
+const TITLES = ['','글자와 소리 만나기','짧은 모음과 세 글자','두 글자, 하나의 소리','길게 읽는 모음','단어에서 문장으로','모음 두 개, 하나의 소리','r이 붙은 모음','자주 쓰는 자음 조합','끝소리 p·t·k · b·d·g'];
+const SUBS = ['','알파벳 26자 · 이름 대신 소리','짧은 a · e · i · o · u','sh · ch · th · ck','긴 모음 · 마법의 e','필수 단어 · 짧은 문장','ai · ay · ee · ea · oa · ow','ar · or · er · ir · ur','bl · fl · gr 등 18개 · 사이에 "으" 없이','cap/cab · bat/bad · back/bag · 끝에 "으" 없이'];
+
+// ===== 8·9단계 소리 안내 =====
+// 8단계: 자주 쓰는 자음 조합 18개. 두 글자가 한 소리(sh)가 아니라 두 소리를 끊지 않고 이어 읽어요.
+const BLEND_FAM = {
+  l:['bl','cl','fl','gl','pl','sl'],
+  r:['br','cr','dr','fr','gr','pr','tr'],
+  s:['sk','sn','sp','st','sw']
+};
+const BLENDS = [...BLEND_FAM.l, ...BLEND_FAM.r, ...BLEND_FAM.s];   // 18개
+// 9단계: 끝소리 p·t·k / b·d·g. 끝에 "으"를 붙이지 않고, 울림(모음 길이)으로 짝을 구별해요.
+// [가까운 한글 소리 힌트, 입 모양 설명] — 기존 1~7단계 SOUNDS와 섞이지 않게 따로 둬요.
+const SOUNDX = {
+  bl:['블','b와 l을 사이에 "으" 없이 바로 이어요. 입술을 뗄 때 혀끝은 이미 윗잇몸에 붙어 있어요.'],
+  cl:['클','k 소리 다음 곧바로 l. "크-ㄹ"처럼 끊지 말고 한 번에 이어요.'],
+  fl:['플','윗니를 아랫입술에 대고 f 바람을 내면서, 혀끝을 윗잇몸에 붙여 l로 이어요.'],
+  gl:['글','목 뒤의 g 다음 곧바로 l. 혀끝을 윗잇몸에 대요.'],
+  pl:['플','입술을 떼며 p, 곧바로 혀끝을 윗잇몸에 대고 l.'],
+  sl:['슬','s 바람을 내다가 혀끝을 윗잇몸에 대며 l로 넘어가요.'],
+  br:['브r','입술을 떼며 b, 혀는 어디에도 닿지 않게 뒤로 당겨 r.'],
+  cr:['크r','k 소리 다음 혀를 뒤로 당겨 r. 혀끝이 입천장에 닿지 않아요.'],
+  dr:['드r','d와 r이 붙으면 "주r"에 가깝게 들려요. 혀끝을 뗀 뒤 바로 뒤로 당겨요.'],
+  fr:['프r','f 바람을 내면서 입술을 살짝 둥글게, 혀를 뒤로 당겨 r.'],
+  gr:['그r','g 다음 혀를 뒤로 당겨 r. l처럼 혀끝을 붙이지 않아요.'],
+  pr:['프r','입술을 떼며 p, 곧바로 혀를 뒤로 당겨 r.'],
+  tr:['트r','t와 r이 붙으면 "추r"에 가깝게 들려요. 혀끝을 떼면서 바로 r.'],
+  sk:['스ㄲ','s 바람 다음 곧바로 k. s 뒤의 k는 바람이 약해져 "ㄲ"처럼 들려요.'],
+  sn:['스ㄴ','s 바람을 내다가 혀끝을 윗잇몸에 대고 코로 n.'],
+  sp:['스ㅃ','s 바람 다음 곧바로 p. s 뒤의 p는 "ㅃ"처럼 들려요.'],
+  st:['스ㄸ','s 바람 다음 곧바로 t. s 뒤의 t는 "ㄸ"처럼 들려요.'],
+  sw:['스우','s 바람을 내면서 입술을 둥글게 모았다가 풀어요.'],
+  '-p':['ㅂ 받침','입술을 닫으며 끝나요. "프"를 붙이지 않아요. 앞 모음은 짧게, 끝은 딱 끊어요.'],
+  '-b':['ㅂ 받침 + 울림','입술을 닫으며 끝나요. "브"를 붙이지 않아요. p보다 앞 모음이 조금 길고, 끝이 부드럽게 울려요.'],
+  '-t':['ㄷ 받침','혀끝을 윗잇몸에 대며 끝나요. "트"를 붙이지 않아요. 앞 모음은 짧게, 끝은 딱 끊어요.'],
+  '-d':['ㄷ 받침 + 울림','혀끝을 윗잇몸에 대며 끝나요. "드"를 붙이지 않아요. t보다 앞 모음이 조금 길고, 끝이 부드럽게 울려요.'],
+  '-k':['ㄱ 받침','혀 뒤를 올려 막으며 끝나요. "크"를 붙이지 않아요. 앞 모음은 짧게, 끝은 딱 끊어요. (ck도 같은 소리)'],
+  '-g':['ㄱ 받침 + 울림','혀 뒤를 올려 막으며 끝나요. "그"를 붙이지 않아요. k보다 앞 모음이 조금 길고, 끝이 부드럽게 울려요.']
+};
+const EX89 = {
+  bl:'black',cl:'clap',fl:'flag',gl:'glad',pl:'plug',sl:'sled',
+  br:'brick',cr:'crab',dr:'drum',fr:'frog',gr:'grass',pr:'prize',tr:'truck',
+  sk:'skate',sn:'snack',sp:'spin',st:'stop',sw:'swim',
+  '-p':'cap','-b':'cab','-t':'bat','-d':'bad','-k':'back','-g':'bag'
+};
+// 레슨(일차) 나누기: 8단계는 l · r · s 조합별로, 9단계는 p·b · t·d · k·g 짝별로
+const LESSON_SPLIT = {8:[8,7,5], 9:[6,6,8]};
+const LESSON_NAME = {8:['l 조합 (bl cl fl gl pl sl)','r 조합 (br cr dr fr gr pr tr)','s 조합 (sk sn sp st sw)'], 9:['끝소리 p · b','끝소리 t · d','끝소리 k(ck) · g']};
 
 // [영어 단어, 한국어 뜻, 그림, 한글 발음 보조 힌트, 중점 소리]
 const RAW = {
@@ -592,8 +638,34 @@ const RAW = {
     ['her','그녀의','👩','허r','er'],['river','강','🏞️','리버r','er'],['winter','겨울','⛄','윈터r','er'],['tiger','호랑이','🐅','타이거r','er'],
     ['bird','새','🐦','버r드','ir'],['girl','소녀','👧','거r얼','ir'],['shirt','셔츠','👕','셔r트','ir'],['first','첫 번째','🥇','퍼r스트','ir'],
     ['turn','돌다','🔄','터r언','ur'],['burn','타다','🔥','버r언','ur'],['hurt','다치다','🤕','허r트','ur']
+  ],
+  8:[
+    // l 조합 (1일차)
+    ['black','검은색','⬛','블랙','bl'],['clap','손뼉 치다','👏','클랩','cl'],['clock','시계','🕐','클락','cl'],['flag','깃발','🚩','플랙','fl'],
+    ['glad','기쁜','😊','글랟','gl'],['glass','유리잔','🥛','글래스','gl'],['plug','플러그','🔌','플럭','pl'],['sled','썰매','🛷','슬렏','sl'],
+    // r 조합 (2일차)
+    ['brick','벽돌','🧱','브릭','br'],['crab','게','🦀','크랩','cr'],['drum','북, 드럼','🥁','드럼','dr'],['frog','개구리','🐸','프락','fr'],
+    ['grass','풀, 잔디','🌱','그래스','gr'],['prize','상, 상품','🏆','프라이즈','pr'],['truck','트럭','🚚','트럭','tr'],
+    // s 조합 (3일차)
+    ['skate','스케이트를 타다','⛸️','스께이트','sk'],['snack','간식','🍿','스낵','sn'],['spin','빙빙 돌다','🌀','스삔','sp'],['stop','멈추다','🛑','스땁','st'],['swim','수영하다','🏊','스윔','sw']
+  ],
+  9:[
+    // 짝 단어 (앞: p·t·k로 끝나 짧게 끊어요 / 뒤: b·d·g로 끝나 모음이 조금 길고 울려요)
+    ['cap','모자 (야구모자)','🧢','캡','-p'],['cab','택시','🚕','캐앱','-b'],
+    ['cup','컵','☕','컵','-p'],['cub','새끼 곰','🐻','커업','-b'],
+    ['tap','톡 두드리다','👆','탭','-p'],['tab','탭, 색인표','📑','태앱','-b'],
+    ['bat','박쥐, 방망이','🦇','뱃','-t'],['bad','나쁜','👎','배앧','-d'],
+    ['mat','매트, 깔개','🧘','맷','-t'],['mad','화난','😠','매앧','-d'],
+    ['bet','내기하다','🎲','벳','-t'],['bed','침대','🛏️','베엗','-d'],
+    ['back','등, 뒤','🔙','백','-k'],['bag','가방','🎒','배액','-g'],
+    ['pick','고르다','☝️','픽','-k'],['pig','돼지','🐖','피익','-g'],
+    ['duck','오리','🦆','덕','-k'],['dug','팠다 (dig의 과거)','🕳️','더억','-g'],
+    ['lock','자물쇠','🔒','락','-k'],['log','통나무','🪵','라악','-g']
   ]
 };
+// 9단계 짝 단어 (cap ↔ cab): RAW[9]에서 두 개씩 짝지어요
+const PARTNER9 = {};
+RAW[9].forEach((r,i) => { if (i % 2 === 0 && RAW[9][i+1]) { PARTNER9[r[0]] = RAW[9][i+1][0]; PARTNER9[RAW[9][i+1][0]] = r[0]; } });
 
 const SENTENCES = [
   ['I am Sam.','나는 샘입니다.','🙋','아이 앰 샘.'],
@@ -1107,6 +1179,13 @@ const BYID = Object.fromEntries(ITEMS.map(w => [w.id,w]));
 
 const LESSONS = LEVELS.flatMap(l => {
   const a = ITEMS.filter(w => w.lv === l);
+  if (LESSON_SPLIT[l]) {   // 8·9단계: 조합/짝별로 나눠요
+    let at = 0;
+    return LESSON_SPLIT[l].map((size,i) => {
+      const ids = a.slice(at, at + size).map(w => w.id); at += size;
+      return {id:`${l}:${i}`, lv:l, n:i+1, ids, name:LESSON_NAME[l][i]};
+    });
+  }
   const size = l === 1 ? 13 : 10;
   return Array.from({length:Math.ceil(a.length/size)}, (_,i) => ({
     id:`${l}:${i}`, lv:l, n:i+1, ids:a.slice(i*size,(i+1)*size).map(w => w.id)
@@ -1129,7 +1208,7 @@ CH.forEach(c => {
   c.check.forEach(w => { const id = `n${c.n}:${w}`; CHBYID[id] = {id, lv:0, ch:c.n, w, ko:GLOSS[w]||'', emoji:EM[w]||'🔤', hint:'', focus:focusOf(w), sentence:false, ctype:'check'}; });
 });
 const ITEM = id => BYID[id] || CHBYID[id] || null;
-const SOUND_LABEL = {th0:'th (숨 소리)', th:'th (울리는 소리)', a_e:'a…e', i_e:'i…e', o_e:'o…e', u_e:'u…e', e_e:'e…e', cluster:'자음 이어 읽기', '문장':'문장', '기타':'기타'};
+const SOUND_LABEL = {'-p':'끝소리 p', '-b':'끝소리 b', '-t':'끝소리 t', '-d':'끝소리 d', '-k':'끝소리 k', '-g':'끝소리 g', th0:'th (숨 소리)', th:'th (울리는 소리)', a_e:'a…e', i_e:'i…e', o_e:'o…e', u_e:'u…e', e_e:'e…e', cluster:'자음 이어 읽기', '문장':'문장', '기타':'기타'};
 const soundLabel = k => SOUND_LABEL[k] || k;
 
 // ----- 기본 상태 -----
@@ -1624,7 +1703,9 @@ function stepCount(w, extra={}) {
 function stepSilent(w, extra={}) {
   const tiles = tilesFor(w);
   const us = wordUnits(w);
-  const si = us.findIndex(u => u.kind === 'se');
+  // 사전(LEX)에 없는 단어(name, five 등)는 철자로 마법의 e를 찾아요
+  const si = us ? us.findIndex(u => u.kind === 'se')
+    : (/[aeiou][^aeiou]e$/i.test(w) && tiles[tiles.length - 1] === 'e' ? tiles.length - 1 : -1);
   const opts = [...tiles.map((t,i) => ({t, i})), {t:'없어요', i:-1}];
   return {t:'silent', w, tiles, opts:opts.map(o => o.t), a:si >= 0 ? si : tiles.length, ...extra};
 }
@@ -1682,6 +1763,60 @@ function stepComp(p, qi, extra={}) {
   return {t:'comp', pid:p.id, qi, opts:q.o, a:q.a, text:q.q, ...extra};
 }
 
+// ----- 8단계: 자음 조합 / 9단계: 끝소리 -----
+// 사전(LEX)과 상관없이 글자만 보고 나눠요 (8단계는 앞의 조합을 한 칸으로 묶어요)
+const plainTiles = w => w.toLowerCase().match(/sh|ch|th|ck|ee|oo|ng|qu|ai|ay|ea|oa|ow|ar|or|er|ir|ur|./g) || [];
+const blendOf = w => BLENDS.find(b => String(w).toLowerCase().startsWith(b)) || null;
+function blendTiles(w) {
+  const b = blendOf(w);
+  return b ? [b, ...plainTiles(w.slice(b.length))] : plainTiles(w);
+}
+function blendFoils(b, n=2) {
+  const fam = BLEND_FAM.l.includes(b) ? BLEND_FAM.l : BLEND_FAM.r.includes(b) ? BLEND_FAM.r : BLEND_FAM.s;
+  const swap = b[1] === 'l' ? b[0] + 'r' : b[1] === 'r' ? b[0] + 'l' : null;   // l ↔ r 짝 (fl ↔ fr)
+  const out = swap && BLENDS.includes(swap) ? [swap] : [];
+  out.push(...sample(fam.filter(x => x !== b && !out.includes(x)), n - out.length));
+  return out.slice(0, n);
+}
+const FINAL_PARTNER = {p:'b', b:'p', t:'d', d:'t', ck:'g', g:'ck'};
+const FINAL_VL = ['p','t','ck'], FINAL_VD = ['b','d','g'];
+function stepBlendFill(w, extra={}) {
+  const tiles = blendTiles(w);
+  const {opts, a} = optionsWithAnswer(tiles[0], blendFoils(tiles[0]));
+  return {t:'fill', w, blank:0, ut:tiles, opts, a, ...extra};
+}
+function stepBlendBuild(w, extra={}) {
+  const tiles = blendTiles(w);
+  const vowel = sample('aeiou'.split('').filter(v => !tiles.includes(v)), 1);
+  return {t:'build', w, tiles, bank:shuffle([...tiles, ...blendFoils(tiles[0], 1), ...vowel]), ...extra};
+}
+function stepFinalFill(w, extra={}) {
+  const tiles = plainTiles(w);
+  const last = tiles.length - 1, f = tiles[last];
+  const same = FINAL_VL.includes(f) ? FINAL_VL : FINAL_VD;
+  const other = sample(same.filter(x => x !== f), 1);
+  const {opts, a} = optionsWithAnswer(f, [FINAL_PARTNER[f], ...other]);
+  return {t:'fill', w, blank:last, ut:tiles, opts, a, ...extra};
+}
+function stepFinalBuild(w, extra={}) {
+  const tiles = plainTiles(w);
+  const f = tiles[tiles.length - 1];
+  const vowel = sample('aeiou'.split('').filter(v => !tiles.includes(v)), 1);
+  return {t:'build', w, tiles, bank:shuffle([...tiles, FINAL_PARTNER[f], ...vowel]), ...extra};
+}
+function stepPairWith(w, extra={}) {      // 짝 단어 중 들린 것 고르기 (cap / cab)
+  const other = PARTNER9[w.toLowerCase()];
+  if (!other) return stepListenPick(w, legacyPool(9), extra);
+  const {opts, a} = optionsWithAnswer(w, [other]);
+  return {t:'pair', w, opts, a, ...extra};
+}
+function lessonRuleCard(lesson) {
+  const first = BYID[lesson.ids[0]];
+  if (lesson.lv === 8) return {t:'rulecard', k:'blend8', fam:['l','r','s'][lesson.n - 1] || 'l', ex:first.w, ph:'오늘의 규칙'};
+  if (lesson.lv === 9) return {t:'rulecard', k:'final9', pair:[first.w, PARTNER9[first.w]], ex:first.w, ph:'오늘의 규칙'};
+  return null;
+}
+
 // ----- 기존 1~5단계 레슨 -----
 function lessonStepsFor(lesson, opts={}) {
   const lv = lesson.lv;
@@ -1692,6 +1827,7 @@ function lessonStepsFor(lesson, opts={}) {
     const e = {id:it.id, ph:'새 단어 연습'};
     if (it.sentence) return stepMeaning(it, ITEMS.filter(x => x.sentence), e);
     if (lv === 1) return i % 3 === 0 ? stepFirst(it.w, e) : i % 3 === 1 ? stepPicture(it.w, pool, e) : stepListenPick(it.w, pool, e);
+    if (lv === 9) return i % 2 ? stepPicture(it.w, pool, e) : stepPairWith(it.w, e);
     return i % 2 ? stepPicture(it.w, pool, e) : stepListenPick(it.w, pool, e);
   };
   const mkB = (it, i) => {
@@ -1701,10 +1837,14 @@ function lessonStepsFor(lesson, opts={}) {
     if (lv === 2) return i % 2 ? stepFill(it.w, e) : stepBuild(it.w, e);
     if (lv === 3) return [stepBuild(it.w, e), stepFill(it.w, e), stepType(it.w, e)][i % 3];
     if (lv === 4) return [stepBuild(it.w, e), stepFill(it.w, e), stepSilent(it.w, e), stepType(it.w, e)][i % 4];
+    if (lv === 8) return [stepBlendFill(it.w, e), stepBlendBuild(it.w, e), stepType(it.w, e)][i % 3];
+    if (lv === 9) return [stepFinalFill(it.w, e), stepPairWith(it.w, e), stepFinalBuild(it.w, e)][i % 3];
     if (lv >= 6) return [stepFill(it.w, e), stepBuild(it.w, e), stepType(it.w, e)][i % 3];
     return [stepType(it.w, e), stepBuild(it.w, e), stepListenPick(it.w, pool, e)][i % 3];
   };
   const steps = [];
+  const rule = !opts.from && lessonRuleCard(lesson);
+  if (rule) steps.push(rule);
   for (let g = 0; g < items.length; g += 4) {
     const grp = items.slice(g, g + 4);
     grp.forEach(it => steps.push({t:'intro', id:it.id, ph:'새 단어 만나기'}));
@@ -1733,6 +1873,8 @@ function reviewStep(id, i) {
   const e = {id, ph:'예정된 복습', ctx:'review'};
   if (it.sentence) return stepMeaning(it, ITEMS.filter(x => x.sentence), e);
   const pool = it.ch ? chapterPool(Math.max(1, it.ch)) : legacyPool(it.lv);
+  if (it.lv === 8) return i % 2 ? stepListenPick(it.w, pool, e) : stepBlendFill(it.w, e);
+  if (it.lv === 9) return i % 2 ? stepPairWith(it.w, e) : stepFinalFill(it.w, e);
   if (it.ch || it.lv >= 2) return i % 2 ? stepListenPick(it.w, pool, e) : stepBuild(it.w, e);
   return i % 2 ? stepPicture(it.w, pool, e) : stepFirst(it.w, e);
 }
@@ -1915,8 +2057,9 @@ function infoFor(step) {
 }
 
 // ----- 철자 단위 / 소리 묶음 표시 -----
-function unitRow(w, blank=-1) {
-  const us = wordUnits(w) || tilesFor(w).map(t => ({t, kind:TEAMS.includes(t) || DG.includes(t) ? 'dg' : VOWELS.includes(t) ? 'v' : 'c', sil:false}));
+function unitRow(w, blank=-1, tiles=null) {
+  const us = tiles ? tiles.map(t => ({t, kind:BLENDS.includes(t) || DG.includes(t) ? 'dg' : VOWELS.includes(t) ? 'v' : 'c', sil:false}))
+    : wordUnits(w) || tilesFor(w).map(t => ({t, kind:TEAMS.includes(t) || DG.includes(t) ? 'dg' : VOWELS.includes(t) ? 'v' : 'c', sil:false}));
   return `<div class="urow" aria-label="${esc(w)}의 철자 단위">${us.map((u,i) =>
     `<span class="u ${u.kind} ${u.sil?'sil':''} ${i===blank?'blank':''}">${i===blank ? '＿' : esc(u.t)}</span>`).join('')}</div>`;
 }
@@ -1990,7 +2133,7 @@ function targetHtml(step, q) {
     case 'meaning':
       return `<div class="word sentence" lang="en">${esc(step.w)}</div>` +
         (step.ctx === 'test' ? '<p class="quiet">소리 도움 없이 읽고 뜻을 골라요.</p>' : audioRow(step.w, true));
-    case 'fill': return `${unitRow(step.w, step.blank)}${promptAudio(step, q)}`;
+    case 'fill': return `${unitRow(step.w, step.blank, step.ut)}${promptAudio(step, q)}`;
     case 'build': case 'type': case 'sentorder': return promptAudio(step, q);
     case 'chainbuild':
       return `<div class="word" lang="en">${esc(step.from)}</div><p class="hint">${esc(step.ins)}</p>` +
@@ -2171,6 +2314,20 @@ function soundTiles(step) {
   const it = ITEM(step.id);
   if (it.sentence) return it.w.replace(/[.!?]/g,'').split(' ').map(t => ({label:t, say:t, hint:''}));
   if (it.lv === 5) return [{label:it.w, say:it.w, hint:'단어 전체 소리'}];
+  if (it.lv === 8 || it.lv === 9) {
+    const ts = it.lv === 8 ? blendTiles(it.w) : plainTiles(it.w);
+    const out = ts.map((t,i) => ({label:t, key:t, ex:exampleOf(t), hint:SOUNDS[t]?.[0] || ''}));
+    if (it.lv === 8) out[0] = {label:ts[0], key:ts[0], ex:EX89[ts[0]], hint:SOUNDX[ts[0]]?.[0] || ''};
+    else out[out.length-1] = {label:ts[ts.length-1], key:it.focus, ex:it.w, hint:SOUNDX[it.focus]?.[0] || ''};
+    // 마법의 e (skate, prize): 모음과 끝 e를 한 칸으로 보여줘요
+    const n = out.length;
+    if (n >= 3 && ts[n-1] === 'e' && VOWELS.includes(ts[n-3])) {
+      const v = ts[n-3];
+      out[n-3] = {label:v + '…e', key:v + '_e', ex:exampleOf(v + '_e'), hint:SOUNDS[v + '_e']?.[0] || ''};
+      out.pop();
+    }
+    return out;
+  }
   if (it.lv === 1) {
     const k = it.focus;
     return [{label:k, key:k, ex:exampleOf(k), hint:SOUNDS[k]?.[0] || ''}];
@@ -2201,6 +2358,7 @@ function introView(step) {
   const note = it.sentence ? '문장도 아는 단어부터 하나씩 읽어봐요.'
     : it.lv === 5 ? '자주 쓰는 단어에는 규칙 밖의 발음도 있어요. 쪼개지 않고 전체 소리를 함께 기억해요.'
     : it.lv === 1 ? `${it.focus}의 이름이 아니라 소리에 집중해요. ${it.focus === 'x' ? 'box의 끝' : it.w + '의 첫'}소리예요.`
+    : it.lv >= 8 ? SOUNDX[it.focus]?.[1] || ''
     : SOUNDS[(wordUnits(it.w) ? soundGroups(wordUnits(it.w)).find(g => ['dg','mv'].includes(g.kind))?.k : null) || it.focus]?.[2] || '글자를 누르고 예시 단어로 소리를 알아봐요.';
   return `
   <h2>새 단어 만나기</h2>
@@ -2216,6 +2374,7 @@ function introView(step) {
     <p class="hint">${esc(note)}</p>
     ${it.lv === 1 && LTIP[it.focus] ? `<div class="corigin">💡 ${esc(LTIP[it.focus])}</div>` : ''}
     ${audioRow(it.w)}
+    ${it.lv === 9 && PARTNER9[it.w] ? `<div class="corigin">👂 짝 단어 <b lang="en">${esc(PARTNER9[it.w])}</b>와 번갈아 들어봐요. ${FINAL_VL.includes(plainTiles(it.w).pop()) ? '이 단어는 모음이 더 짧고 끝을 딱 끊어요.' : '이 단어는 모음이 조금 더 길고 끝이 부드럽게 울려요.'}</div>${audioRow(PARTNER9[it.w])}` : ''}
   </div>`;
 }
 
@@ -2236,6 +2395,39 @@ function ruleCardView(step) {
       <div><div class="word-small" lang="en">thin · bath</div><p class="quiet">혀끝을 이 사이에 두고 <b>바람만 내요</b>.</p>${audioRow('thin')}</div>
     </div></div>
     <p class="quiet">손을 목에 대고 this와 thin을 말해 보세요. this에서 진동이 느껴져요. 예시 단어로 소리를 알아봐요.</p>`;
+  }
+  if (k === 'blend8') {
+    const fam = step.fam;
+    const tip = {
+      l:'l 조합: 혀끝을 윗잇몸에 붙여요. r처럼 혀를 뒤로 말지 않아요.',
+      r:'r 조합: 혀끝이 어디에도 닿지 않게 뒤로 당겨요. l처럼 붙이지 않아요.',
+      s:'s 조합: s 뒤의 k · p · t는 바람이 약해져 ㄲ · ㅃ · ㄸ처럼 들려요. stop은 "스톱"보다 "스땁"에 가까워요.'
+    }[fam];
+    const cmp = fam === 'l' ? ['glass','grass'] : fam === 'r' ? ['grass','glass'] : null;
+    return `<h2>두 자음을 한 번에: ${esc(fam)} 조합</h2>
+    <div class="study card">
+      <p class="meaning">자음 두 개가 붙어 있어도 <b>두 소리</b>예요. sh처럼 한 소리가 되지는 않아요.</p>
+      <div class="recap">${BLEND_FAM[fam].map(b => `
+        <button class="sound-tile" data-say="${esc(EX89[b])}" data-rate="0.6">${esc(b)}<small>${esc(EX89[b])}</small></button>`).join('')}</div>
+      <p class="hint">핵심: 두 소리 사이에 "으"를 넣지 않아요. black을 "브을랙"처럼 늘이지 말고, b와 l을 붙여 한 박자로 읽어요.</p>
+      <p class="hint">${esc(tip)}</p>
+      ${cmp ? `<div class="two">${cmp.map(w => `<div><div class="word-small" lang="en">${w}</div><p class="quiet">${w[1] === 'l' ? 'l: 혀끝을 붙여요' : 'r: 혀를 뒤로 당겨요'}</p>${audioRow(w)}</div>`).join('')}</div>` : audioRow(step.ex)}
+    </div>
+    <p class="quiet">조합을 누르면 예시 단어를 들려줘요.</p>`;
+  }
+  if (k === 'final9') {
+    const [a, b] = step.pair;
+    const fa = plainTiles(a).pop(), fb = plainTiles(b).pop();
+    return `<h2>끝소리 ${esc(fa)} · ${esc(fb)}</h2>
+    <div class="study card">
+      <p class="meaning">끝소리에는 <b>"으"를 붙이지 않아요.</b> bag은 "배그"가 아니라 받침처럼 "백"에 가깝게 끝나요.</p>
+      <div class="two">
+        <div><div class="word-small" lang="en">${esc(a)}</div><p class="quiet"><b>${esc(fa)}</b>로 끝나요. 앞 모음은 짧게, 끝은 딱 끊어요.</p>${audioRow(a)}</div>
+        <div><div class="word-small" lang="en">${esc(b)}</div><p class="quiet"><b>${esc(fb)}</b>로 끝나요. 앞 모음이 조금 길고, 끝이 부드럽게 울려요.</p>${audioRow(b)}</div>
+      </div>
+      <p class="hint">한글로 쓰면 둘 다 비슷해 보여서, <b>모음 길이</b>로 구별해요. 손을 목에 대고 말해 보면 ${esc(fb)} 쪽이 끝까지 떨려요.</p>
+    </div>
+    <p class="quiet">두 단어를 번갈아 여러 번 들어보세요. 오늘은 이런 짝을 듣고 골라요.</p>`;
   }
   if (k === 'recap') {
     const known = CH.filter(c => c.n <= (step.n || 10)).flatMap(c => c.rules.map(r => r.k));
@@ -3094,7 +3286,7 @@ function coursesView() {
         const mastered = lessonMastered(x.id);
         return `
         <button class="btn" data-lesson="${x.id}" ${locked?'disabled':''}>
-          <span>${done?'✓ ':''}${x.n}일차 · ${x.ids.length}개${mastered?' ★':''}<br><small>${esc(BYID[x.ids[0]].w)} 부터 시작</small></span>
+          <span>${done?'✓ ':''}${x.n}일차 · ${x.ids.length}개${mastered?' ★':''}<br><small>${x.name ? esc(x.name) + ' · ' : ''}${esc(BYID[x.ids[0]].w)} 부터 시작</small></span>
           <span>${locked?'🔒':done?'다시 연습':'→'}</span>
         </button>`;
       }).join('')}
